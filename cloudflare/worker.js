@@ -31,11 +31,11 @@ export default {
     }
 
     const response = await fetch(
-      \`https://api.github.com/repos/\${env.GITHUB_REPO}/actions/workflows/deploy.yml/dispatches\`,
+      `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/deploy.yml/dispatches`,
       {
         method: "POST",
         headers: {
-          Authorization: \`Bearer \${env.GITHUB_TOKEN}\`,
+          Authorization: `Bearer ${env.GITHUB_TOKEN}`,
           Accept: "application/vnd.github+json",
           "X-GitHub-Api-Version": "2022-11-28",
           "Content-Type": "application/json",
