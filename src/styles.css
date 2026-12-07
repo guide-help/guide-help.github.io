@@ -164,7 +164,11 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   border-radius: 0;
   box-shadow: none;
 }
-.sidebar .quiet-button.sidebar-hide:hover,
+.sidebar .quiet-button.sidebar-hide:hover {
+  background: #343434;
+  border-radius: 6px;
+  box-shadow: none;
+}
 .sidebar .quiet-button.sidebar-hide:focus,
 .sidebar .quiet-button.sidebar-hide:active {
   background: transparent;
