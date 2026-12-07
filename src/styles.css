@@ -123,3 +123,30 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   object-fit: contain;
   vertical-align: -0.15em;
 }
+
+
+/* Keep the page hierarchy visible and preserve icons in breadcrumbs */
+.tree {
+  display: block;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.tree-children {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.crumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.crumb-item .page-icon,
+.crumb-item .page-icon-image {
+  display: inline-block;
+  flex: 0 0 auto;
+}
