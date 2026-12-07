@@ -56,7 +56,7 @@ function RichText({ runs, fallback = "" }: { runs?: RichRun[]; fallback?: string
     const node = run.emojiUrl
       ? <img key={i} className="inline-custom-emoji" src={run.emojiUrl} alt={content || "emoji"} title={content} />
       : <span key={i} style={style}>{content}</span>;
-    const href = run.href ?? run.text?.link?.url;
+    const href = run.text?.link?.url ?? run.href;
     // Rich-text links to Notion pages/blocks must stay on the original Notion URL.
     // Only explicit child_page/link_to_page blocks are handled as mirror navigation.
     return href ? <a key={i} href={href} target="_blank" rel="noreferrer">{node}</a> : node;
