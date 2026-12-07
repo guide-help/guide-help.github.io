@@ -67,7 +67,7 @@ function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; act
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return <div className="tree">{pages.map(page => {
     const hasChildren = !!page.children?.length || !!page.groups?.length;
-    const isExpanded = expanded[page.id] ?? true;
+    const isExpanded = expanded[page.id] ?? !!(page.icon || page.iconUrl);
     return <div key={page.id}>
       <div className={`tree-row ${activeId === page.id ? "active" : ""}`} style={{paddingLeft: 5 + depth * 14}}>
         {hasChildren ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[page.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
@@ -83,7 +83,7 @@ function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; act
 function PageGroups({ groups, activeId, onSelect, depth }: { groups: PageGroup[]; activeId: string; onSelect: (id: string) => void; depth: number }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return <div className="tree">{groups.map(group => {
-    const isExpanded = expanded[group.id] ?? true;
+    const isExpanded = expanded[group.id] ?? false;
     const hasContents = !!group.pages.length || !!group.groups?.length;
     return <div key={group.id}>
       <div className="tree-row" style={{paddingLeft:5 + depth * 14}}>
