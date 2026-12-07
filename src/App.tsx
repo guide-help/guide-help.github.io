@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, ChevronDown, ChevronRight, FileText, Hash, Menu, PanelLeftClose, Search, ExternalLink } from "lucide-react";
+import { ChevronRight, FileText, Menu, PanelLeftClose, ExternalLink } from "lucide-react";
 
 type RichRun = {
   plain_text?: string;
@@ -11,7 +11,7 @@ type RichRun = {
 type Block = {
   id?: string; type: string; text?: string; rich_text?: RichRun[]; language?: string;
   url?: string; caption?: string; checked?: boolean; children?: Block[];
-  page_id?: string; title?: string; cells?: RichRun[][];
+  page_id?: string; title?: string; cells?: RichRun[][]; width?: number;
 };
 type Page = { id: string; title: string; icon?: string; iconUrl?: string; blocks: Block[]; children?: Page[] };
 type Site = { title: string; pages: Page[] };
@@ -19,7 +19,7 @@ const emptySite: Site = { title: "База знаний", pages: [] };
 
 function flatten(pages: Page[]): Page[] { return pages.flatMap((page) => [page, ...flatten(page.children ?? [])]); }
 
-function RichText({ runs, fallback = "" }: { runs?: RichRun[]; fallback?: string }) {
+function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun[]; fallback?: string; pagesById?: Map<string, Page>; onSelect?: (id: string) => void }) {
   if (!runs?.length) return <>{fallback}</>;
   return <>{runs.map((run, i) => {
     const a = run.annotations ?? {};
@@ -39,6 +39,16 @@ function RichText({ runs, fallback = "" }: { runs?: RichRun[]; fallback?: string
       ? <img key={i} className="inline-custom-emoji" src={run.emojiUrl} alt={content || "emoji"} title={content} />
       : <span key={i} style={style}>{content}</span>;
     const href = run.href ?? run.text?.link?.url;
+    const internal = !!href && /notion\\.(so|site)/i.test(href);
+    const ids = internal ? (href!.match(/[0-9a-f]{32}/gi) ?? []) : [];
+    const targetPage = ids.map(id => [...(pagesById?.values() ?? [])].find(page => page.id.replace(/-/g, "").toLowerCase() === id.toLowerCase())).find(Boolean);
+    const hash = internal ? decodeURIComponent(href!.split("#")[1]?.split(/[?&]/)[0] ?? "").replace(/-/g, "") : "";
+    const targetBlock = hash ? document.getElementById(hash) : null;
+    if (internal) return <a key={i} href={hash ? `#${hash}` : undefined} onClick={event => {
+      if (targetPage) { event.preventDefault(); onSelect?.(targetPage.id); if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }
+      else if (targetBlock) { event.preventDefault(); targetBlock.scrollIntoView({behavior:"smooth",block:"center"}); }
+      else if (hash) { event.preventDefault(); }
+    }}>{node}</a>;
     return href ? <a key={i} href={href} target="_blank" rel="noreferrer">{node}</a> : node;
   })}</>;
 }
@@ -49,7 +59,7 @@ function PageIcon({ page, fallback = "📄" }: { page?: Page; fallback?: string 
 
 function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, onSelect: (id: string) => void): React.ReactNode {
   const key = block.id ?? index;
-  const content = <RichText runs={block.rich_text} fallback={block.text ?? ""} />;
+  const content = <RichText runs={block.rich_text} fallback={block.text ?? ""} pagesById={pagesById} onSelect={onSelect} />;
   switch (block.type) {
     case "heading_1": return <h1 id={block.id} key={key}>{content}</h1>;
     case "heading_2": return <h2 id={block.id} key={key}>{content}</h2>;
@@ -57,17 +67,17 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
     case "bulleted_list_item": return <li key={key} className="bullet">{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</li>;
     case "numbered_list_item": return <li key={key} className="numbered">{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</li>;
     case "quote": return <blockquote key={key} id={block.id}>{content}</blockquote>;
-    case "callout": return <aside key={key} className="callout"><span>💡</span><div>{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</div></aside>;
-    case "code": return <pre key={key}><code>{block.text ?? ""}</code></pre>;
+    case "callout": return <aside key={key} id={block.id} className="callout"><span>💡</span><div>{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</div></aside>;
+    case "code": return <pre key={key} id={block.id}><code>{block.text ?? ""}</code></pre>;
     case "divider": return <hr key={key} />;
-    case "image": return <figure key={key} id={block.id} className="notion-image"><img src={block.url} alt={block.caption ?? ""} />{block.caption && <figcaption>{block.caption}</figcaption>}</figure>;
+    case "image": return <figure key={key} id={block.id} className="notion-image"><img src={block.url} alt={block.caption ?? ""} style={block.width ? { width: block.width <= 1 ? `${block.width * 100}%` : `${block.width}px` } : undefined} />{block.caption && <figcaption>{block.caption}</figcaption>}</figure>;
     case "child_page": {
       const page = pagesById.get(block.page_id ?? "");
       return <button key={key} id={block.id} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? block.text ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
     }
     case "file": return <p key={key} className="file-block"><a href={block.url} target="_blank" rel="noreferrer">📎 {block.caption || "Открыть файл"} <ExternalLink size={13}/></a></p>;
-    case "to_do": return <div key={key} className="todo"><input type="checkbox" checked={!!block.checked} readOnly /><span>{content}</span></div>;
-    case "toggle": return <details key={key} className="toggle-block"><summary>{content}</summary><div className="toggle-content">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</div></details>;
+    case "to_do": return <div key={key} id={block.id} className="todo"><input type="checkbox" checked={!!block.checked} readOnly /><span>{content}</span></div>;
+    case "toggle": return <details key={key} id={block.id} className="toggle-block"><summary>{content}</summary><div className="toggle-content">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</div></details>;
     case "link_to_page": {
       const page = pagesById.get(block.page_id ?? "");
       return <button key={key} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
@@ -105,7 +115,7 @@ export default function App() {
 
   return <div className="app-shell">
     {sidebarOpen && <aside className="sidebar"><button className="quiet-button sidebar-hide" onClick={() => setSidebarOpen(false)} aria-label="Скрыть панель"><PanelLeftClose size={18}/></button></aside>}
-    <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}<span className="crumb-muted">{site.title}</span><span className="slash">/</span><span>{activePage?.title ?? "Главная"}</span></div><div className="topbar-right"><span className="read-only"><span className="status-dot"/> Только просмотр</span></div></header>
+    <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}<span>{activePage?.title ?? "Главная"}</span></div><div className="topbar-right"><span className="read-only"><span className="status-dot"/> Только просмотр</span></div></header>
       <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,setActiveId))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><Hash size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
     </main>
   </div>;
