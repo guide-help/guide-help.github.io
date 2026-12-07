@@ -33,7 +33,7 @@ async function richText(items = [], assetId = "emoji") {
       : item.type === "custom_emoji" ? item.custom_emoji : null;
     output.push({
       plain_text: item.plain_text || item.text?.content || emoji?.name || "",
-      href: item.href || item.text?.link?.url || null,
+      href: item.text?.link?.url || item.href || null,
       emojiUrl: emoji?.url ? await downloadAsset(emoji.url, `${assetId}-emoji-${index}`) : null,
       annotations: {
         bold: !!item.annotations?.bold, italic: !!item.annotations?.italic,
