@@ -20,20 +20,31 @@ async function allChildren(blockId) {
   } while(cursor);
   return results;
 }
-function richText(items = []) {
+async function richText(items = [], assetId = "emoji") {
   if (typeof items === "string") return items;
   if (!Array.isArray(items)) return [];
-  return items.map(item => ({
-    plain_text: item.plain_text || item.text?.content || "",
-    href: item.href || item.text?.link?.url || null,
-    annotations: {
-      bold: !!item.annotations?.bold, italic: !!item.annotations?.italic,
-      strikethrough: !!item.annotations?.strikethrough, underline: !!item.annotations?.underline,
-      code: !!item.annotations?.code, color: item.annotations?.color || "default"
-    }
-  }));
+  const output = [];
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    const emoji = item.type === "custom_emoji" ? item.custom_emoji : null;
+    output.push({
+      plain_text: item.plain_text || item.text?.content || emoji?.name || "",
+      href: item.href || item.text?.link?.url || null,
+      emojiUrl: emoji?.url ? await downloadAsset(emoji.url, `${assetId}-emoji-${index}`) : null,
+      annotations: {
+        bold: !!item.annotations?.bold, italic: !!item.annotations?.italic,
+        strikethrough: !!item.annotations?.strikethrough, underline: !!item.annotations?.underline,
+        code: !!item.annotations?.code, color: item.annotations?.color || "default"
+      }
+    });
+  }
+  return output;
 }
-function plain(items = []) { const normalized = richText(items); return typeof normalized === "string" ? normalized : normalized.map(x => typeof x === "string" ? x : x.plain_text).join(""); }
+function plain(items = []) {
+  if (typeof items === "string") return items;
+  if (!Array.isArray(items)) return "";
+  return items.map(item => item.plain_text || item.text?.content || item.custom_emoji?.name || "").join("");
+}
 function titleOf(page) {
   for (const value of Object.values(page.properties || {})) if (value?.type === "title") return plain(value.title) || "Без названия";
   return "Без названия";
@@ -53,16 +64,16 @@ async function downloadAsset(url,id) {
 async function normalizeBlock(block) {
   const type = block.type; const data = block[type] || {};
   const out = { id:block.id, type, text: plain(data.rich_text || data.title || []) };
-  if (data.rich_text) out.rich_text = richText(data.rich_text);
+  if (data.rich_text) out.rich_text = await richText(data.rich_text, block.id);
   if (type === "image" || type === "file" || type === "pdf") {
     const file = data.file || data.external; out.type = type === "image" ? "image" : "file";
     out.url = file?.url ? await downloadAsset(file.url,block.id) : ""; out.caption = plain(data.caption || []);
   } else if (type === "code") { out.language = data.language || "plain text";
   } else if (type === "to_do") { out.checked = !!data.checked;
-  } else if (type === "child_page") { out.text = data.title || "Без названия";
+  } else if (type === "child_page") { out.text = data.title || "Без названия"; out.title = data.title || "Без названия"; out.page_id = block.id;
   } else if (type === "bookmark" || type === "embed" || type === "link_preview") {
     out.url = data.url || ""; out.caption = plain(data.caption || []);
-  } else if (type === "table_row") { out.cells = (data.cells || []).map(cell => richText(cell));
+  } else if (type === "table_row") { out.cells = await Promise.all((data.cells || []).map(cell => richText(cell, block.id)));
   } else if (type === "equation") { out.text = data.expression || "";
   } else if (type === "child_database") { out.text = data.title || "База данных";
   } else if (type === "link_to_page") {
@@ -70,6 +81,7 @@ async function normalizeBlock(block) {
     out.title = data.type === "database_id" ? "База данных" : "Открыть страницу";
   }
   if (block.has_children && type !== "child_page" && type !== "child_database") out.children = await normalizeBlocks(await allChildren(block.id));
+  if (type === "image") { if (typeof block.width === "number") out.width = block.width; else if (typeof data.width === "number") out.width = data.width; }
   return out;
 }
 async function normalizeBlocks(blocks) { const output=[]; for (const block of blocks) output.push(await normalizeBlock(block)); return output; }
@@ -78,13 +90,13 @@ async function buildPage(pageId,suppliedTitle) {
   const blocks = await allChildren(pageId); const children=[]; const normalized=[];
   for (const block of blocks) {
     if (block.type === "child_page") children.push(await buildPage(block.id,block.child_page?.title || "Без названия"));
-    else normalized.push(await normalizeBlock(block));
+    normalized.push(await normalizeBlock(block));
   }
   let icon, iconUrl;
   if (page.icon?.type === "emoji") icon = page.icon.emoji;
   else if (page.icon?.type === "external") iconUrl = page.icon.external.url;
   else if (page.icon?.type === "file") iconUrl = await downloadAsset(page.icon.file.url, `${page.id}-icon`);
-  else if (page.icon?.type === "custom_emoji") iconUrl = page.icon.custom_emoji.url;
+  else if (page.icon?.type === "custom_emoji") { icon = page.icon.custom_emoji.name; iconUrl = await downloadAsset(page.icon.custom_emoji.url, `${page.id}-custom-icon`); }
   return { id:page.id, title, icon, iconUrl, blocks:normalized, children };
 }
 const root = await buildPage(ROOT_ID); const site = { title:root.title, pages:[root] };
