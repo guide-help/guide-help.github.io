@@ -1,0 +1,134 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  BookOpen, ChevronDown, ChevronRight, FileText, Hash, Menu,
+  PanelLeftClose, Search, X
+} from "lucide-react";
+
+type Block = {
+  id?: string;
+  type: string;
+  text?: string;
+  language?: string;
+  url?: string;
+  caption?: string;
+  checked?: boolean;
+  children?: Block[];
+};
+type Page = {
+  id: string;
+  title: string;
+  icon?: string;
+  blocks: Block[];
+  children?: Page[];
+};
+type Site = { title: string; pages: Page[] };
+
+const emptySite: Site = { title: "База знаний", pages: [] };
+
+function flatten(pages: Page[]): Page[] {
+  return pages.flatMap((page) => [page, ...flatten(page.children ?? [])]);
+}
+
+function renderBlock(block: Block, index: number) {
+  const key = block.id ?? index;
+  const text = block.text ?? "";
+  switch (block.type) {
+    case "heading_1": return <h1 key={key}>{text}</h1>;
+    case "heading_2": return <h2 key={key}>{text}</h2>;
+    case "heading_3": return <h3 key={key}>{text}</h3>;
+    case "bulleted_list_item": return <li key={key} className="bullet">{text}</li>;
+    case "numbered_list_item": return <li key={key} className="numbered">{text}</li>;
+    case "quote": return <blockquote key={key}>{text}</blockquote>;
+    case "callout": return <aside key={key} className="callout"><span>💡</span><div>{text}</div></aside>;
+    case "code": return <pre key={key}><code>{text}</code></pre>;
+    case "divider": return <hr key={key} />;
+    case "image": return <figure key={key}><img src={block.url} alt={block.caption ?? ""} />{block.caption && <figcaption>{block.caption}</figcaption>}</figure>;
+    case "to_do": return <div key={key} className="todo"><input type="checkbox" checked={!!block.checked} readOnly /><span>{text}</span></div>;
+    default: return <p key={key}>{text}</p>;
+  }
+}
+
+function PageTree({ pages, activeId, onSelect, depth = 0 }: {
+  pages: Page[]; activeId: string; onSelect: (id: string) => void; depth?: number;
+}) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  return <div className="tree">{pages.map((page) => {
+    const hasChildren = !!page.children?.length;
+    const isOpen = expanded[page.id] ?? true;
+    return <div key={page.id}>
+      <div className={`tree-row ${activeId === page.id ? "active" : ""}`} style={{ paddingLeft: 10 + depth * 16 }}>
+        <button className="tree-chevron" aria-label="Развернуть" onClick={() => setExpanded((v) => ({ ...v, [page.id]: !isOpen }))}>
+          {hasChildren ? (isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />) : <span className="chevron-spacer" />}
+        </button>
+        <button className="tree-page" onClick={() => onSelect(page.id)}>
+          <span className="page-icon">{page.icon || "📄"}</span><span>{page.title}</span>
+        </button>
+      </div>
+      {hasChildren && isOpen && <PageTree pages={page.children!} activeId={activeId} onSelect={onSelect} depth={depth + 1} />}
+    </div>;
+  })}</div>;
+}
+
+export default function App() {
+  const [site, setSite] = useState<Site>(emptySite);
+  const [activeId, setActiveId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}content/site.json`)
+      .then((response) => response.ok ? response.json() as Promise<Site> : emptySite)
+      .then((data) => {
+        setSite(data);
+        const first = flatten(data.pages)[0];
+        if (first) setActiveId(first.id);
+      })
+      .catch(() => setSite(emptySite))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const allPages = useMemo(() => flatten(site.pages), [site.pages]);
+  const activePage = allPages.find((page) => page.id === activeId);
+  const filteredPages = query.trim()
+    ? site.pages.map((page) => ({ ...page, children: (page.children ?? []).filter((child) => child.title.toLowerCase().includes(query.toLowerCase())) })).filter((page) => page.title.toLowerCase().includes(query.toLowerCase()) || page.children?.length)
+    : site.pages;
+
+  return <div className="app-shell">
+    {sidebarOpen && <aside className="sidebar">
+      <div className="workspace"><div className="workspace-mark">N</div><span>{site.title}</span><ChevronDown size={15} /></div>
+      <div className="sidebar-actions">
+        <button className="quiet-button"><Search size={15} /> Быстрый поиск</button>
+        <button className="quiet-button" onClick={() => setSidebarOpen(false)}><PanelLeftClose size={15} /> Скрыть панель</button>
+      </div>
+      <div className="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <div className="search-box"><Search size={15} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Поиск по страницам" /></div>
+      <PageTree pages={filteredPages} activeId={activeId} onSelect={setActiveId} />
+      <div className="sidebar-bottom"><BookOpen size={15} /><span>Публичная база знаний</span></div>
+    </aside>}
+    <main className="main-area">
+      <header className="topbar">
+        <div className="breadcrumbs">
+          {!sidebarOpen && <button className="icon-button" onClick={() => setSidebarOpen(true)} aria-label="Показать меню"><Menu size={18} /></button>}
+          <span className="crumb-muted">{site.title}</span><span className="slash">/</span><span>{activePage?.title ?? "Главная"}</span>
+        </div>
+        <div className="topbar-right"><span className="read-only"><span className="status-dot" /> Только просмотр</span></div>
+      </header>
+      <article className="document">
+        {loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <>
+          <div className="document-icon">{activePage.icon || "📄"}</div>
+          <h1 className="document-title">{activePage.title}</h1>
+          <div className="document-content">{activePage.blocks.map(renderBlock)}</div>
+        </> : <>
+          <div className="empty-icon"><FileText size={30} /></div>
+          <h1 className="document-title">Зеркало Notion</h1>
+          <p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p>
+          <div className="setup-note">
+            <Hash size={17} />
+            <div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически. Пока содержимое ещё не импортировано.</p></div>
+          </div>
+        </>}
+      </article>
+    </main>
+  </div>;
+}
