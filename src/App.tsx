@@ -31,7 +31,7 @@ function containsBlock(blocks: Block[], id: string): boolean {
   return blocks.some(block => block.id?.replace(/-/g, "").toLowerCase() === id.replace(/-/g, "").toLowerCase() || containsBlock(block.children ?? [], id));
 }
 
-function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun[]; fallback?: string; pagesById?: Map<string, Page>; onSelect?: (id: string) => void }) {
+function RichText({ runs, fallback = "" }: { runs?: RichRun[]; fallback?: string }) {
   if (!runs?.length) return <>{fallback}</>;
   return <>{runs.map((run, i) => {
     const a = run.annotations ?? {};
@@ -98,7 +98,7 @@ function PageIcon({ page, fallback = "📄" }: { page?: Page; fallback?: string 
 
 function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, onSelect: (id: string) => void): React.ReactNode {
   const key = block.id ?? index;
-  const content = <RichText runs={block.rich_text} fallback={block.text ?? ""} pagesById={pagesById} onSelect={onSelect} />;
+  const content = <RichText runs={block.rich_text} fallback={block.text ?? ""} />;
   const isEmpty = !(block.text?.trim() || block.rich_text?.some(run => (run.plain_text ?? run.text?.content ?? "").trim() || run.emojiUrl) || block.children?.length);
   const emptyClass = isEmpty ? "empty-block" : "";
   switch (block.type) {
