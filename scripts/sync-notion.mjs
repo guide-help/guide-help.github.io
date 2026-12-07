@@ -1,0 +1,138 @@
+const API = "https://api.notion.com/v1";
+const VERSION = "2022-06-28";
+const ROOT_ID = (process.env.NOTION_ROOT_PAGE_ID || "1f72684dab0d8092a582ed6328632d06").replace(/-/g, "");
+const TOKEN = process.env.NOTION_TOKEN;
+
+if (!TOKEN) throw new Error("Missing NOTION_TOKEN");
+if (!ROOT_ID) throw new Error("Missing NOTION_ROOT_PAGE_ID");
+
+const headers = {
+  Authorization: \`Bearer \${TOKEN}\`,
+  "Notion-Version": VERSION,
+  "Content-Type": "application/json",
+};
+
+async function notion(path) {
+  const response = await fetch(\`\${API}\${path}\`, { headers });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(\`Notion API \${response.status}: \${detail}\`);
+  }
+  return response.json();
+}
+
+async function allChildren(blockId) {
+  const results = [];
+  let cursor;
+  do {
+    const query = new URLSearchParams({ page_size: "100" });
+    if (cursor) query.set("start_cursor", cursor);
+    const data = await notion(\`/blocks/\${blockId}/children?\${query}\`);
+    results.push(...data.results);
+    cursor = data.has_more ? data.next_cursor : undefined;
+  } while (cursor);
+  return results;
+}
+
+function richText(items = []) {
+  return items.map((item) => item.plain_text || item.text?.content || "").join("");
+}
+
+function titleOf(page) {
+  const props = page.properties || {};
+  for (const value of Object.values(props)) {
+    if (value?.type === "title") return richText(value.title) || "Без названия";
+  }
+  return "Без названия";
+}
+
+async function downloadAsset(url, id) {
+  if (!url) return "";
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return url;
+    const type = response.headers.get("content-type") || "";
+    const ext = type.includes("png") ? "png" : type.includes("jpeg") ? "jpg" :
+      type.includes("gif") ? "gif" : type.includes("webp") ? "webp" : "bin";
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > 15 * 1024 * 1024) return url;
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    await fs.mkdir("public/assets", { recursive: true });
+    const filename = \`\${id.replace(/-/g, "")}.\${ext}\`;
+    await fs.writeFile(path.join("public/assets", filename), bytes);
+    return \`/assets/\${filename}\`;
+  } catch {
+    return url;
+  }
+}
+
+async function normalizeBlock(block) {
+  const type = block.type;
+  const data = block[type] || {};
+  const out = { id: block.id, type, text: richText(data.rich_text || data.title || []) };
+
+  if (type === "image" || type === "file" || type === "pdf") {
+    const file = data.file || data.external;
+    out.type = type === "image" ? "image" : "file";
+    out.url = file?.url ? await downloadAsset(file.url, block.id) : "";
+    out.caption = richText(data.caption || []);
+  } else if (type === "code") {
+    out.language = data.language || "plain text";
+  } else if (type === "to_do") {
+    out.checked = !!data.checked;
+  } else if (type === "child_page") {
+    out.text = data.title || "Без названия";
+  } else if (type === "bookmark" || type === "embed" || type === "link_preview") {
+    out.url = data.url || "";
+    out.caption = richText(data.caption || []);
+  } else if (type === "table_row") {
+    out.cells = (data.cells || []).map(richText);
+  } else if (type === "equation") {
+    out.text = data.expression || "";
+  } else if (type === "child_database") {
+    out.text = data.title || "База данных";
+  }
+
+  if (block.has_children && type !== "child_page" && type !== "child_database") {
+    out.children = await normalizeBlocks(await allChildren(block.id));
+  }
+  return out;
+}
+
+async function normalizeBlocks(blocks) {
+  const output = [];
+  for (const block of blocks) output.push(await normalizeBlock(block));
+  return output;
+}
+
+async function buildPage(pageId, suppliedTitle) {
+  const page = await notion(\`/pages/\${pageId}\`);
+  const title = suppliedTitle || titleOf(page);
+  const blocks = await allChildren(pageId);
+  const children = [];
+  const normalized = [];
+
+  for (const block of blocks) {
+    if (block.type === "child_page") {
+      const childTitle = block.child_page?.title || "Без названия";
+      children.push(await buildPage(block.id, childTitle));
+    } else {
+      normalized.push(await normalizeBlock(block));
+    }
+  }
+
+  return { id: page.id, title, icon: page.icon?.type === "emoji" ? page.icon.emoji : undefined,
+    blocks: normalized, children };
+}
+
+const root = await buildPage(ROOT_ID);
+const site = { title: root.title, pages: [root] };
+const fs = await import("node:fs/promises");
+await fs.mkdir("public/content", { recursive: true });
+await fs.writeFile("public/content/site.json", JSON.stringify(site, null, 2) + "\n");
+console.log(\`Synced Notion root "\${root.title}" with \${countPages([root])} pages.\`);
+
+function countPages(pages) {
+  return pages.reduce((sum, page) => sum + 1 + countPages(page.children || []), 0);
+}
