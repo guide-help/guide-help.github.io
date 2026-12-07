@@ -7,16 +7,16 @@ if (!TOKEN) throw new Error("Missing NOTION_TOKEN");
 if (!ROOT_ID) throw new Error("Missing NOTION_ROOT_PAGE_ID");
 
 const headers = {
-  Authorization: \`Bearer \${TOKEN}\`,
+  Authorization: `Bearer ${TOKEN}`,
   "Notion-Version": VERSION,
   "Content-Type": "application/json",
 };
 
 async function notion(path) {
-  const response = await fetch(\`\${API}\${path}\`, { headers });
+  const response = await fetch(`${API}${path}`, { headers });
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(\`Notion API \${response.status}: \${detail}\`);
+    throw new Error(`Notion API ${response.status}: ${detail}`);
   }
   return response.json();
 }
@@ -27,7 +27,7 @@ async function allChildren(blockId) {
   do {
     const query = new URLSearchParams({ page_size: "100" });
     if (cursor) query.set("start_cursor", cursor);
-    const data = await notion(\`/blocks/\${blockId}/children?\${query}\`);
+    const data = await notion(`/blocks/${blockId}/children?${query}`);
     results.push(...data.results);
     cursor = data.has_more ? data.next_cursor : undefined;
   } while (cursor);
@@ -61,9 +61,9 @@ async function downloadAsset(url, id) {
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
     await fs.mkdir("public/assets", { recursive: true });
-    const filename = \`\${id.replace(/-/g, "")}.\${ext}\`;
+    const filename = `${id.replace(/-/g, "")}.${ext}`;
     await fs.writeFile(path.join("public/assets", filename), bytes);
-    return \`/assets/\${filename}\`;
+    return `/assets/${filename}`;
   } catch {
     return url;
   }
@@ -109,7 +109,7 @@ async function normalizeBlocks(blocks) {
 }
 
 async function buildPage(pageId, suppliedTitle) {
-  const page = await notion(\`/pages/\${pageId}\`);
+  const page = await notion(`/pages/${pageId}`);
   const title = suppliedTitle || titleOf(page);
   const blocks = await allChildren(pageId);
   const children = [];
@@ -133,7 +133,7 @@ const site = { title: root.title, pages: [root] };
 const fs = await import("node:fs/promises");
 await fs.mkdir("public/content", { recursive: true });
 await fs.writeFile("public/content/site.json", JSON.stringify(site, null, 2) + "\n");
-console.log(\`Synced Notion root "\${root.title}" with \${countPages([root])} pages.\`);
+console.log(`Synced Notion root "${root.title}" with ${countPages([root])} pages.`);
 
 function countPages(pages) {
   return pages.reduce((sum, page) => sum + 1 + countPages(page.children || []), 0);
