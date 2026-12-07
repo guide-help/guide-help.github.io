@@ -92,10 +92,20 @@ async function normalizeBlocks(blocks) { const output=[]; for (const block of bl
 async function buildPage(pageId,suppliedTitle) {
   const page = await notion(`/pages/${pageId}`); const title = suppliedTitle || titleOf(page);
   const blocks = await allChildren(pageId); const children=[]; const normalized=[];
-  for (const block of blocks) {
-    if (block.type === "child_page") children.push(await buildPage(block.id,block.child_page?.title || "Без названия"));
-    normalized.push(await normalizeBlock(block));
+  const discoveredPageIds = new Set();
+  async function collectNestedPages(items) {
+    for (const block of items) {
+      if (block.type === "child_page" && !discoveredPageIds.has(block.id)) {
+        discoveredPageIds.add(block.id);
+        children.push(await buildPage(block.id, block.child_page?.title || "Без названия"));
+      }
+      if (block.has_children && block.type !== "child_page" && block.type !== "child_database") {
+        await collectNestedPages(await allChildren(block.id));
+      }
+    }
   }
+  await collectNestedPages(blocks);
+  for (const block of blocks) normalized.push(await normalizeBlock(block));
   let icon, iconUrl;
   if (page.icon?.type === "emoji") icon = page.icon.emoji;
   else if (page.icon?.type === "external") iconUrl = page.icon.external.url;
