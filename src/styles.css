@@ -20,7 +20,7 @@ a { color: inherit; }
 .tree-row.active { background:#eae9e6; }
 .tree-chevron,.tree-page { border:0; background:transparent; cursor:pointer; color:#777; }
 .tree-chevron { width:19px; height:25px; padding:0; display:grid; place-items:center; flex:0 0 19px; }
-.chevron-spacer { width:14px; }
+.chevron-spacer { width:19px; height:25px; flex:0 0 19px; }
 .tree-page { display:flex; align-items:center; gap:7px; text-align:left; min-width:0; width:100%; padding:5px 2px; font-size:12px; }
 .tree-page span:last-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .page-icon { font-size:13px; flex:none; }
