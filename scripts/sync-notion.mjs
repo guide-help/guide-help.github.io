@@ -33,7 +33,7 @@ function richText(items = []) {
     }
   }));
 }
-function plain(items = []) { return richText(items).map(x => typeof x === "string" ? x : x.plain_text).join(""); }
+function plain(items = []) { const normalized = richText(items); return typeof normalized === "string" ? normalized : normalized.map(x => typeof x === "string" ? x : x.plain_text).join(""); }
 function titleOf(page) {
   for (const value of Object.values(page.properties || {})) if (value?.type === "title") return plain(value.title) || "Без названия";
   return "Без названия";
