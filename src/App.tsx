@@ -96,10 +96,13 @@ function PageIcon({ page, fallback = "📄" }: { page?: Page; fallback?: string 
 function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, onSelect: (id: string) => void): React.ReactNode {
   const key = block.id ?? index;
   const content = <RichText runs={block.rich_text} fallback={block.text ?? ""} pagesById={pagesById} onSelect={onSelect} />;
+  const isEmpty = !(block.text?.trim() || block.rich_text?.some(run => (run.plain_text ?? run.text?.content ?? "").trim() || run.emojiUrl) || block.children?.length);
+  const emptyClass = isEmpty ? "empty-block" : "";
   switch (block.type) {
-    case "heading_1": return <h1 id={block.id} key={key}>{content}</h1>;
-    case "heading_2": return <h2 id={block.id} key={key}>{content}</h2>;
-    case "heading_3": return <h3 id={block.id} key={key}>{content}</h3>;
+    case "paragraph": return <p id={block.id} key={key} className={emptyClass}>{content}</p>;
+    case "heading_1": return <h1 id={block.id} key={key} className={emptyClass}>{content}</h1>;
+    case "heading_2": return <h2 id={block.id} key={key} className={emptyClass}>{content}</h2>;
+    case "heading_3": return <h3 id={block.id} key={key} className={emptyClass}>{content}</h3>;
     case "bulleted_list_item": return <li key={key} className="bullet">{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</li>;
     case "numbered_list_item": return <li key={key} className="numbered">{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</li>;
     case "quote": return <blockquote key={key} id={block.id}>{content}</blockquote>;
