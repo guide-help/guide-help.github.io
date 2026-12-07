@@ -274,13 +274,3 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-
-/* Add breathing room between Notion page-link selection areas */
-.document-content .page-link-block {
-  margin: 14px 0;
-  padding: 12px 14px;
-}
-.document-content .page-link-block + .page-link-block {
-  margin-top: 16px;
-}
