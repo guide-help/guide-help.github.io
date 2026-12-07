@@ -6,6 +6,21 @@ if (!TOKEN) throw new Error("Missing NOTION_TOKEN");
 if (!ROOT_ID) throw new Error("Missing NOTION_ROOT_PAGE_ID");
 const headers = { Authorization: `Bearer ${TOKEN}`, "Notion-Version": VERSION, "Content-Type": "application/json" };
 
+function originalNotionUrl(value) {
+  if (typeof value !== "string" || !value) return value;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    if (host !== "guide-help.github.io" && host !== "www.guide-help.github.io") return value;
+    const pageId = url.pathname.split("/").filter(Boolean)[0]?.replace(/-/g, "");
+    if (!pageId || !/^[a-f0-9]{32}$/i.test(pageId)) return value;
+    return `https://help-guide.notion.site/${pageId}${url.search}${url.hash}`;
+  } catch {
+    return value;
+  }
+}
+
+
 async function notion(path) {
   const response = await fetch(`${API}${path}`, { headers });
   if (!response.ok) throw new Error(`Notion API ${response.status}: ${await response.text()}`);
@@ -33,7 +48,7 @@ async function richText(items = [], assetId = "emoji") {
       : item.type === "custom_emoji" ? item.custom_emoji : null;
     output.push({
       plain_text: item.plain_text || item.text?.content || emoji?.name || "",
-      href: item.text?.link?.url || item.href || null,
+      href: originalNotionUrl(item.text?.link?.url || item.href || null),
       emojiUrl: emoji?.url ? await downloadAsset(emoji.url, `${assetId}-emoji-${index}`) : null,
       annotations: {
         bold: !!item.annotations?.bold, italic: !!item.annotations?.italic,
@@ -76,7 +91,7 @@ async function normalizeBlock(block) {
   } else if (type === "to_do") { out.checked = !!data.checked;
   } else if (type === "child_page") { out.text = data.title || "Без названия"; out.title = data.title || "Без названия"; out.page_id = block.id;
   } else if (type === "bookmark" || type === "embed" || type === "link_preview") {
-    out.url = data.url || ""; out.caption = plain(data.caption || []);
+    out.url = originalNotionUrl(data.url || ""); out.caption = plain(data.caption || []);
   } else if (type === "table_row") { out.cells = await Promise.all((data.cells || []).map(cell => richText(cell, block.id)));
   } else if (type === "equation") { out.text = data.expression || "";
   } else if (type === "child_database") { out.text = data.title || "База данных";
