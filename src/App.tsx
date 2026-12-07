@@ -25,11 +25,16 @@ function findPagePath(pages: Page[], targetId: string, parents: Page[] = []): Pa
     if (page.id === targetId) return path;
     const nested = findPagePath(page.children ?? [], targetId, path);
     if (nested.length) return nested;
+    for (const group of page.groups ?? []) {
+      const grouped = findPagePath(group.pages, targetId, path);
+      if (grouped.length) return grouped;
+      for (const nestedGroup of group.groups ?? []) {
+        const nestedGrouped = findPagePath(nestedGroup.pages, targetId, path);
+        if (nestedGrouped.length) return nestedGrouped;
+      }
+    }
   }
   return [];
-}
-function containsBlock(blocks: Block[], id: string): boolean {
-  return blocks.some(block => block.id?.replace(/-/g, "").toLowerCase() === id.replace(/-/g, "").toLowerCase() || containsBlock(block.children ?? [], id));
 }
 
 function RichText({ runs, fallback = "" }: { runs?: RichRun[]; fallback?: string }) {
