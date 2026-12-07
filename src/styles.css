@@ -76,3 +76,38 @@ a { color: inherit; }
 .setup-note p { margin:5px 0 0; }
 .loading { color:#999; font-size:13px; }
 @media(max-width:700px) { .sidebar { position:fixed; z-index:5; width:48px; flex-basis:48px; box-shadow:8px 0 30px rgba(0,0,0,.08); } .document { padding:48px 24px 80px; } .document-title { font-size:31px; } .topbar { padding:0 15px; } .topbar-right { display:none; } }
+
+
+/* Dark Notion theme */
+:root { color-scheme: dark; color:#e6e5e3; background:#191919; }
+html, body, #root { background:#191919; color:#e6e5e3; }
+body, .app-shell { background:#191919; color:#e6e5e3; }
+.sidebar { background:#202020; border-right-color:#303030; }
+.quiet-button { background:#2b2b2b; color:#d0cfcd; }
+.quiet-button:hover { background:#363636; }
+.topbar { background:rgba(25,25,25,.96); border-bottom-color:#303030; }
+.breadcrumbs { color:#d0cfcd; }
+.crumb-muted,.slash,.topbar-right { color:#92918e; }
+.document-title,.document-content { color:#e6e5e3; }
+.document-content blockquote { border-left-color:#555; color:#b5b4b1; }
+.document-content pre { background:#252525; color:#e6e5e3; }
+.document-content hr { border-top-color:#383838; }
+.document-content figcaption { color:#92918e; }
+.document-content a:not(.bookmark-block):not(.file-block a) { color:#8ab4d8; text-decoration-color:#657f96; }
+.callout { background:#252525; }
+.toggle-block summary:hover,.page-link-block:hover,.bookmark-block:hover { background:#2b2b2b; }
+.page-link-block,.bookmark-block { background:#202020; border-color:#393939; color:#e0dfdc; }
+.bookmark-block { color:#c8c7c4; }
+.file-block a { color:#8ab4d8; }
+.table-row { border-bottom-color:#393939; }
+.table-row span { border-right-color:#393939; }
+.empty-icon { background:#292929; color:#b7b6b2; }
+.empty-lead,.loading { color:#a5a4a0; }
+.setup-note { border-color:#393939; color:#aaa9a5; }
+.setup-note strong { color:#e0dfdc; }
+.search-box { background:#2b2b2b; color:#aaa9a5; }
+.search-box input { color:#e6e5e3; }
+.tree-row.active { background:#343434; }
+.tree-row:hover { background:#2d2d2d; }
+.tree-page,.tree-chevron { color:#c2c1be; }
+.sidebar-bottom { border-top-color:#393939; color:#999894; }
