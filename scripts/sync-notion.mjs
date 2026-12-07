@@ -41,6 +41,16 @@ async function richText(items = [], assetId = "emoji") {
   const output = [];
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
+    const diagnosticUrl = item.text?.link?.url || item.href || "";
+    if ((item.plain_text || item.text?.content || "").includes("WARP") || diagnosticUrl.includes("1f72684dab0d80d5a475eef3a518c2c1") || diagnosticUrl.includes("1f82684dab0d80b7999be64ebff79ecc")) {
+      console.log("[RICH LINK DIAGNOSTIC]", JSON.stringify({
+        type: item.type,
+        text: item.plain_text || item.text?.content || "",
+        explicitUrl: item.text?.link?.url || null,
+        computedHref: item.href || null,
+        mentionType: item.mention?.type || null
+      }));
+    }
     // In Notion rich_text, custom emojis are encoded as a mention:
     // { type: "mention", mention: { type: "custom_emoji", custom_emoji: { id, name, url } } }
     const emoji = item.type === "mention" && item.mention?.type === "custom_emoji"
