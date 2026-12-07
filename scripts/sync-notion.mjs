@@ -26,7 +26,11 @@ async function richText(items = [], assetId = "emoji") {
   const output = [];
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
-    const emoji = item.type === "custom_emoji" ? item.custom_emoji : null;
+    // In Notion rich_text, custom emojis are encoded as a mention:
+    // { type: "mention", mention: { type: "custom_emoji", custom_emoji: { id, name, url } } }
+    const emoji = item.type === "mention" && item.mention?.type === "custom_emoji"
+      ? item.mention.custom_emoji
+      : item.type === "custom_emoji" ? item.custom_emoji : null;
     output.push({
       plain_text: item.plain_text || item.text?.content || emoji?.name || "",
       href: item.href || item.text?.link?.url || null,
@@ -43,7 +47,7 @@ async function richText(items = [], assetId = "emoji") {
 function plain(items = []) {
   if (typeof items === "string") return items;
   if (!Array.isArray(items)) return "";
-  return items.map(item => item.plain_text || item.text?.content || item.custom_emoji?.name || "").join("");
+  return items.map(item => item.plain_text || item.text?.content || item.mention?.custom_emoji?.name || item.custom_emoji?.name || "").join("");
 }
 function titleOf(page) {
   for (const value of Object.values(page.properties || {})) if (value?.type === "title") return plain(value.title) || "Без названия";
@@ -54,7 +58,7 @@ async function downloadAsset(url,id) {
   try {
     const response = await fetch(url); if (!response.ok) return url;
     const type = response.headers.get("content-type") || "";
-    const ext = type.includes("png") ? "png" : type.includes("jpeg") ? "jpg" : type.includes("gif") ? "gif" : type.includes("webp") ? "webp" : "bin";
+    const ext = type.includes("svg") ? "svg" : type.includes("png") ? "png" : type.includes("jpeg") ? "jpg" : type.includes("gif") ? "gif" : type.includes("webp") ? "webp" : "bin";
     const bytes = new Uint8Array(await response.arrayBuffer()); if (bytes.byteLength > 15*1024*1024) return url;
     const fs = await import("node:fs/promises"); const path = await import("node:path");
     await fs.mkdir("public/assets",{recursive:true}); const filename = `${id.replace(/-/g,"")}.${ext}`;
