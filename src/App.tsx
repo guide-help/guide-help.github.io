@@ -65,6 +65,21 @@ function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun
   })}</>;
 }
 
+function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; activeId: string; onSelect: (id: string) => void; depth?: number }) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  return <div className="tree">{pages.map(page => {
+    const hasChildren = !!page.children?.length;
+    const isExpanded = expanded[page.id] ?? true;
+    return <div key={page.id}>
+      <div className={`tree-row ${activeId === page.id ? "active" : ""}`} style={{paddingLeft: 5 + depth * 14}}>
+        {hasChildren ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[page.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
+        <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.title}</span></button>
+      </div>
+      {hasChildren && isExpanded && <PageTree pages={page.children!} activeId={activeId} onSelect={onSelect} depth={depth + 1}/>}
+    </div>;
+  })}</div>;
+}
+
 function PageIcon({ page, fallback = "📄" }: { page?: Page; fallback?: string }) {
   return page?.iconUrl ? <img className="page-icon-image" src={page.iconUrl} alt="" /> : <span className="page-icon">{page?.icon || fallback}</span>;
 }
@@ -112,7 +127,7 @@ export default function App() {
   const activePage = pagesById.get(activeId);
 
   return <div className="app-shell">
-    {sidebarOpen && <aside className="sidebar"><button className="quiet-button sidebar-hide" onClick={() => setSidebarOpen(false)} aria-label="Скрыть панель"><PanelLeftClose size={18}/></button></aside>}
+    {sidebarOpen && <aside className="sidebar"><button className="quiet-button sidebar-hide" onClick={() => setSidebarOpen(false)} aria-label="Скрыть панель"><PanelLeftClose size={18}/></button><PageTree pages={site.pages} activeId={activeId} onSelect={setActiveId}/></aside>}
     <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}<span>{activePage?.title ?? "Главная"}</span></div><div className="topbar-right"><span className="read-only"><span className="status-dot"/> Только просмотр</span></div></header>
       <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,setActiveId))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><FileText size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
     </main>
