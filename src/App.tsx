@@ -13,11 +13,11 @@ type Block = {
   url?: string; caption?: string; checked?: boolean; children?: Block[];
   page_id?: string; title?: string; cells?: RichRun[][]; width?: number;
 };
-type Page = { id: string; title: string; icon?: string; iconUrl?: string; blocks: Block[]; children?: Page[] };
+type PageGroup = { id: string; title: string; pages: Page[]; groups?: PageGroup[] };\ntype Page = { id: string; title: string; icon?: string; iconUrl?: string; blocks: Block[]; children?: Page[]; groups?: PageGroup[] };
 type Site = { title: string; pages: Page[] };
 const emptySite: Site = { title: "База знаний", pages: [] };
 
-function flatten(pages: Page[]): Page[] { return pages.flatMap((page) => [page, ...flatten(page.children ?? [])]); }
+function flatten(pages: Page[]): Page[] { return pages.flatMap(page => [page, ...flatten(page.children ?? []), ...(page.groups ?? []).flatMap(group => flatten(group.pages))]); }
 function findPagePath(pages: Page[], targetId: string, parents: Page[] = []): Page[] {
   for (const page of pages) {
     const path = [...parents, page];
@@ -60,14 +60,34 @@ function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun
 function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; activeId: string; onSelect: (id: string) => void; depth?: number }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return <div className="tree">{pages.map(page => {
-    const hasChildren = !!page.children?.length;
+    const hasChildren = !!page.children?.length || !!page.groups?.length;
     const isExpanded = expanded[page.id] ?? true;
     return <div key={page.id}>
       <div className={`tree-row ${activeId === page.id ? "active" : ""}`} style={{paddingLeft: 5 + depth * 14}}>
         {hasChildren ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[page.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
         <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.title}</span></button>
       </div>
-      {hasChildren && isExpanded && <div className="tree-children"><PageTree pages={page.children!} activeId={activeId} onSelect={onSelect} depth={depth + 1}/></div>}
+      {hasChildren && isExpanded && <div className="tree-children">
+        {page.children?.length ? <PageTree pages={page.children} activeId={activeId} onSelect={onSelect} depth={depth + 1}/> : null}
+        {page.groups?.length ? <PageGroups groups={page.groups} activeId={activeId} onSelect={onSelect} depth={depth + 1}/> : null}
+      </div>}
+    </div>;
+  })}</div>;
+}
+function PageGroups({ groups, activeId, onSelect, depth }: { groups: PageGroup[]; activeId: string; onSelect: (id: string) => void; depth: number }) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  return <div className="tree">{groups.map(group => {
+    const isExpanded = expanded[group.id] ?? true;
+    const hasContents = !!group.pages.length || !!group.groups?.length;
+    return <div key={group.id}>
+      <div className="tree-row" style={{paddingLeft:5 + depth * 14}}>
+        {hasContents ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[group.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
+        <button className="tree-page" onClick={() => setExpanded(old => ({...old,[group.id]:!isExpanded}))}><span>{group.title}</span></button>
+      </div>
+      {hasContents && isExpanded && <div className="tree-children">
+        {group.pages.length ? <PageTree pages={group.pages} activeId={activeId} onSelect={onSelect} depth={depth + 1}/> : null}
+        {group.groups?.length ? <PageGroups groups={group.groups} activeId={activeId} onSelect={onSelect} depth={depth + 1}/> : null}
+      </div>}
     </div>;
   })}</div>;
 }
