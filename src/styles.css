@@ -274,3 +274,9 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+
+/* Add breathing room between sidebar page rows, like Notion */
+.tree-row {
+  margin: 2px 0 4px;
+}
