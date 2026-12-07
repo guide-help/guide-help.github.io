@@ -23,7 +23,7 @@ function originalNotionUrl(value?: string | null): string | undefined {
   if (!value) return undefined;
   try {
     const url = new URL(value);
-    if (url.hostname !== "guide-help.github.io" && url.hostname !== "www.guide-help.github.io") return value;
+    if (!["guide-help.github.io", "www.guide-help.github.io"].includes(url.hostname.toLowerCase())) return value;
     const pageId = url.pathname.split("/").filter(Boolean)[0]?.replace(/-/g, "");
     if (!pageId || !/^[a-f0-9]{32}$/i.test(pageId)) return value;
     const notionUrl = new URL(`https://help-guide.notion.site/${pageId}`);
