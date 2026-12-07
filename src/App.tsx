@@ -18,6 +18,15 @@ type Site = { title: string; pages: Page[] };
 const emptySite: Site = { title: "База знаний", pages: [] };
 
 function flatten(pages: Page[]): Page[] { return pages.flatMap((page) => [page, ...flatten(page.children ?? [])]); }
+function findPagePath(pages: Page[], targetId: string, parents: Page[] = []): Page[] {
+  for (const page of pages) {
+    const path = [...parents, page];
+    if (page.id === targetId) return path;
+    const nested = findPagePath(page.children ?? [], targetId, path);
+    if (nested.length) return nested;
+  }
+  return [];
+}
 function containsBlock(blocks: Block[], id: string): boolean {
   return blocks.some(block => block.id?.replace(/-/g, "").toLowerCase() === id.replace(/-/g, "").toLowerCase() || containsBlock(block.children ?? [], id));
 }
@@ -75,7 +84,7 @@ function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; act
         {hasChildren ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[page.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
         <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.title}</span></button>
       </div>
-      {hasChildren && isExpanded && <PageTree pages={page.children!} activeId={activeId} onSelect={onSelect} depth={depth + 1}/>}
+      {hasChildren && isExpanded && <div className="tree-children"><PageTree pages={page.children!} activeId={activeId} onSelect={onSelect} depth={depth + 1}/></div>}
     </div>;
   })}</div>;
 }
@@ -125,10 +134,11 @@ export default function App() {
   const allPages = useMemo(() => flatten(site.pages), [site.pages]);
   const pagesById = useMemo(() => new Map(allPages.map(p => [p.id,p])), [allPages]);
   const activePage = pagesById.get(activeId);
+  const activePath = activePage ? findPagePath(site.pages, activePage.id) : [];
 
   return <div className="app-shell">
     {sidebarOpen && <aside className="sidebar"><button className="quiet-button sidebar-hide" onClick={() => setSidebarOpen(false)} aria-label="Скрыть панель"><PanelLeftClose size={18}/></button><PageTree pages={site.pages} activeId={activeId} onSelect={setActiveId}/></aside>}
-    <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}<span>{activePage?.title ?? "Главная"}</span></div><div className="topbar-right"><span className="read-only"><span className="status-dot"/> Только просмотр</span></div></header>
+    <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}{activePath.length ? activePath.map((page, index) => <React.Fragment key={page.id}>{index > 0 && <span className="slash">/</span>}<span className="crumb-item"><PageIcon page={page}/><span>{page.title}</span></span></React.Fragment>) : <span>Главная</span>}</div><div className="topbar-right"><span className="read-only"><span className="status-dot"/> Только просмотр</span></div></header>
       <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,setActiveId))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><FileText size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
     </main>
   </div>;
