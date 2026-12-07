@@ -192,3 +192,16 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   object-fit: contain;
   vertical-align: top;
 }
+
+
+/* Use neutral link colors throughout the document */
+.document-content a,
+.document-content a:visited,
+.document-content a:hover,
+.document-content a:active,
+.document-content .file-block a {
+  color: inherit !important;
+}
+.document-content a:not(.page-link-block):not(.bookmark-block) {
+  text-decoration-color: #777;
+}
