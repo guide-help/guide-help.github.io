@@ -35,6 +35,8 @@ async function allChildren(blockId) {
 }
 
 function richText(items = []) {
+  if (typeof items === "string") return items;
+  if (!Array.isArray(items)) return "";
   return items.map((item) => item.plain_text || item.text?.content || "").join("");
 }
 
