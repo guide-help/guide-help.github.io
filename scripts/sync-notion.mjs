@@ -41,16 +41,6 @@ async function richText(items = [], assetId = "emoji") {
   const output = [];
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
-    const diagnosticUrl = item.text?.link?.url || item.href || "";
-    if ((item.plain_text || item.text?.content || "").includes("WARP") || diagnosticUrl.includes("1f72684dab0d80d5a475eef3a518c2c1") || diagnosticUrl.includes("1f82684dab0d80b7999be64ebff79ecc")) {
-      console.log("[RICH LINK DIAGNOSTIC]", JSON.stringify({
-        type: item.type,
-        text: item.plain_text || item.text?.content || "",
-        explicitUrl: item.text?.link?.url || null,
-        computedHref: item.href || null,
-        mentionType: item.mention?.type || null
-      }));
-    }
     // In Notion rich_text, custom emojis are encoded as a mention:
     // { type: "mention", mention: { type: "custom_emoji", custom_emoji: { id, name, url } } }
     const emoji = item.type === "mention" && item.mention?.type === "custom_emoji"
@@ -58,7 +48,11 @@ async function richText(items = [], assetId = "emoji") {
       : item.type === "custom_emoji" ? item.custom_emoji : null;
     output.push({
       plain_text: item.plain_text || item.text?.content || emoji?.name || "",
-      href: item.type === "text" ? (item.text?.link?.url || null) : null,
+      href: item.type === "text" && item.text?.link?.url
+        ? (item.text.link.url.startsWith("/")
+            ? `https://help-guide.notion.site${item.text.link.url}`
+            : item.text.link.url.replace(/^https?:\\/\\/guide-help\\.github\\.io/i, "https://help-guide.notion.site"))
+        : null,
       emojiUrl: emoji?.url ? await downloadAsset(emoji.url, `${assetId}-emoji-${index}`) : null,
       annotations: {
         bold: !!item.annotations?.bold, italic: !!item.annotations?.italic,
