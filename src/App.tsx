@@ -18,6 +18,24 @@ type Page = { id: string; title: string; icon?: string; iconUrl?: string; blocks
 type Site = { title: string; pages: Page[] };
 const emptySite: Site = { title: "База знаний", pages: [] };
 
+// Convert old mirror-generated page/block URLs to their original Notion URLs.
+function originalNotionUrl(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if (url.hostname !== "guide-help.github.io" && url.hostname !== "www.guide-help.github.io") return value;
+    const pageId = url.pathname.split("/").filter(Boolean)[0]?.replace(/-/g, "");
+    if (!pageId || !/^[a-f0-9]{32}$/i.test(pageId)) return value;
+    const notionUrl = new URL(`https://help-guide.notion.site/${pageId}`);
+    notionUrl.hash = url.hash;
+    notionUrl.search = url.search;
+    return notionUrl.toString();
+  } catch {
+    return value;
+  }
+}
+
+
 function flatten(pages: Page[]): Page[] { return pages.flatMap(page => [page, ...flatten(page.children ?? []), ...(page.groups ?? []).flatMap(group => flatten(group.pages))]); }
 function findPagePath(pages: Page[], targetId: string, parents: Page[] = []): Page[] {
   for (const page of pages) {
@@ -56,7 +74,7 @@ function RichText({ runs, fallback = "" }: { runs?: RichRun[]; fallback?: string
     const node = run.emojiUrl
       ? <img key={i} className="inline-custom-emoji" src={run.emojiUrl} alt={content || "emoji"} title={content} />
       : <span key={i} style={style}>{content}</span>;
-    const href = run.text?.link?.url ?? run.href;
+    const href = originalNotionUrl(run.text?.link?.url ?? run.href);
     // Rich-text links to Notion pages/blocks must stay on the original Notion URL.
     // Only explicit child_page/link_to_page blocks are handled as mirror navigation.
     return href ? <a key={i} href={href} target="_blank" rel="noreferrer">{node}</a> : node;
@@ -125,7 +143,7 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
       const page = pagesById.get(block.page_id ?? "");
       return <button key={key} id={block.id} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? block.text ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
     }
-    case "file": return <p key={key} className="file-block"><a href={block.url} target="_blank" rel="noreferrer">📎 {block.caption || "Открыть файл"} <ExternalLink size={13}/></a></p>;
+    case "file": return <p key={key} className="file-block"><a href={originalNotionUrl(block.url)} target="_blank" rel="noreferrer">📎 {block.caption || "Открыть файл"} <ExternalLink size={13}/></a></p>;
     case "to_do": return <div key={key} id={block.id} className="todo"><input type="checkbox" checked={!!block.checked} readOnly /><span>{content}</span></div>;
     case "toggle": return <details key={key} id={block.id} className="toggle-block"><summary>{content}</summary><div className="toggle-content">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</div></details>;
     case "link_to_page": {
@@ -133,7 +151,7 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
       return <button key={key} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
     }
     case "bookmark": case "embed": case "link_preview":
-      return <a key={key} className="bookmark-block" href={block.url} target="_blank" rel="noreferrer"><span>🔗</span><span>{block.caption || block.url}</span><ExternalLink size={14}/></a>;
+      return <a key={key} className="bookmark-block" href={originalNotionUrl(block.url)} target="_blank" rel="noreferrer"><span>🔗</span><span>{block.caption || block.url}</span><ExternalLink size={14}/></a>;
     case "table_row": return <div key={key} className="table-row">{block.cells?.map((cell,i)=><span key={i}><RichText runs={cell}/></span>)}</div>;
     case "equation": return <p key={key} className="equation">{block.text}</p>;
     case "child_database": return <div key={key} className="page-link-block">▦ {block.text || "База данных"}</div>;
