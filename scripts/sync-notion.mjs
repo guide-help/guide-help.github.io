@@ -91,27 +91,32 @@ async function normalizeBlock(block) {
 async function normalizeBlocks(blocks) { const output=[]; for (const block of blocks) output.push(await normalizeBlock(block)); return output; }
 async function buildPage(pageId,suppliedTitle) {
   const page = await notion(`/pages/${pageId}`); const title = suppliedTitle || titleOf(page);
-  const blocks = await allChildren(pageId); const children=[]; const normalized=[];
+  const blocks = await allChildren(pageId); const children=[]; const groups=[]; const normalized=[];
   const discoveredPageIds = new Set();
-  async function collectNestedPages(items) {
+  async function collectNestedPages(items, targetPages, targetGroups) {
     for (const block of items) {
       if (block.type === "child_page" && !discoveredPageIds.has(block.id)) {
         discoveredPageIds.add(block.id);
-        children.push(await buildPage(block.id, block.child_page?.title || "Без названия"));
-      }
-      if (block.has_children && block.type !== "child_page" && block.type !== "child_database") {
-        await collectNestedPages(await allChildren(block.id));
+        targetPages.push(await buildPage(block.id, block.child_page?.title || "Без названия"));
+      } else if (block.type === "toggle" && block.has_children) {
+        const groupPages=[]; const nestedGroups=[];
+        await collectNestedPages(await allChildren(block.id), groupPages, nestedGroups);
+        if (groupPages.length || nestedGroups.length) {
+          targetGroups.push({ id:block.id, title:plain(block.toggle?.rich_text || []) || "Без названия", pages:groupPages, groups:nestedGroups });
+        }
+      } else if (block.has_children && block.type !== "child_page" && block.type !== "child_database") {
+        await collectNestedPages(await allChildren(block.id), targetPages, targetGroups);
       }
     }
   }
-  await collectNestedPages(blocks);
+  await collectNestedPages(blocks, children, groups);
   for (const block of blocks) normalized.push(await normalizeBlock(block));
   let icon, iconUrl;
   if (page.icon?.type === "emoji") icon = page.icon.emoji;
   else if (page.icon?.type === "external") iconUrl = page.icon.external.url;
   else if (page.icon?.type === "file") iconUrl = await downloadAsset(page.icon.file.url, `${page.id}-icon`);
   else if (page.icon?.type === "custom_emoji") { icon = page.icon.custom_emoji.name; iconUrl = await downloadAsset(page.icon.custom_emoji.url, `${page.id}-custom-icon`); }
-  return { id:page.id, title, icon, iconUrl, blocks:normalized, children };
+  return { id:page.id, title, icon, iconUrl, blocks:normalized, children, groups };
 }
 const root = await buildPage(ROOT_ID); const site = { title:root.title, pages:[root] };
 const fs = await import("node:fs/promises"); await fs.mkdir("public/content",{recursive:true});
