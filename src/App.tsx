@@ -18,6 +18,9 @@ type Site = { title: string; pages: Page[] };
 const emptySite: Site = { title: "База знаний", pages: [] };
 
 function flatten(pages: Page[]): Page[] { return pages.flatMap((page) => [page, ...flatten(page.children ?? [])]); }
+function containsBlock(blocks: Block[], id: string): boolean {
+  return blocks.some(block => block.id?.replace(/-/g, "").toLowerCase() === id.replace(/-/g, "").toLowerCase() || containsBlock(block.children ?? [], id));
+}
 
 function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun[]; fallback?: string; pagesById?: Map<string, Page>; onSelect?: (id: string) => void }) {
   if (!runs?.length) return <>{fallback}</>;
@@ -39,16 +42,24 @@ function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun
       ? <img key={i} className="inline-custom-emoji" src={run.emojiUrl} alt={content || "emoji"} title={content} />
       : <span key={i} style={style}>{content}</span>;
     const href = run.href ?? run.text?.link?.url;
-    const internal = !!href && /notion\\.(so|site)/i.test(href);
+    const internal = !!href && /notion\.(so|site)/i.test(href);
     const ids = internal ? (href!.match(/[0-9a-f]{32}/gi) ?? []) : [];
-    const targetPage = ids.map(id => [...(pagesById?.values() ?? [])].find(page => page.id.replace(/-/g, "").toLowerCase() === id.toLowerCase())).find(Boolean);
+    const allPages = [...(pagesById?.values() ?? [])];
+    const targetPage = ids.map(id => allPages.find(page => page.id.replace(/-/g, "").toLowerCase() === id.toLowerCase())).find(Boolean);
     const rawHash = internal ? decodeURIComponent(href!.split("#")[1]?.split(/[?&]/)[0] ?? "") : "";
     const hash = rawHash.length === 32 ? `${rawHash.slice(0,8)}-${rawHash.slice(8,12)}-${rawHash.slice(12,16)}-${rawHash.slice(16,20)}-${rawHash.slice(20)}` : rawHash;
     const targetBlock = hash ? document.getElementById(hash) : null;
     if (internal) return <a key={i} href={hash ? `#${hash}` : undefined} onClick={event => {
       if (targetPage) { event.preventDefault(); onSelect?.(targetPage.id); if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }
       else if (targetBlock) { event.preventDefault(); targetBlock.scrollIntoView({behavior:"smooth",block:"center"}); }
-      else if (hash) { event.preventDefault(); }
+      else if (hash) {
+        event.preventDefault();
+        const ownerPage = allPages.find(page => containsBlock(page.blocks, hash));
+        if (ownerPage) {
+          onSelect?.(ownerPage.id);
+          window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 120);
+        }
+      }
     }}>{node}</a>;
     return href ? <a key={i} href={href} target="_blank" rel="noreferrer">{node}</a> : node;
   })}</>;
