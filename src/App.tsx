@@ -58,13 +58,13 @@ function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun
     const rawHash = internal ? decodeURIComponent(href!.split("#")[1]?.split(/[?&]/)[0] ?? "") : "";
     const hash = rawHash.length === 32 ? `${rawHash.slice(0,8)}-${rawHash.slice(8,12)}-${rawHash.slice(12,16)}-${rawHash.slice(16,20)}-${rawHash.slice(20)}` : rawHash;
     const targetBlock = hash ? document.getElementById(hash) : null;
-    if (internal) return <a key={i} href={hash ? `#${hash}` : undefined} onClick={event => {
+    if (internal) return <a key={i} href={href!} target="_blank" rel="noreferrer" onClick={event => {
       if (targetPage) { event.preventDefault(); onSelect?.(targetPage.id); if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }
       else if (targetBlock) { event.preventDefault(); targetBlock.scrollIntoView({behavior:"smooth",block:"center"}); }
       else if (hash) {
-        event.preventDefault();
         const ownerPage = allPages.find(page => containsBlock(page.blocks, hash));
         if (ownerPage) {
+          event.preventDefault();
           onSelect?.(ownerPage.id);
           window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 120);
         }
