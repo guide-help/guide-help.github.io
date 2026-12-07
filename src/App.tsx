@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen, ChevronDown, ChevronRight, FileText, Hash, Menu,
-  PanelLeftClose, Search, X
+  PanelLeftClose, Search
 } from "lucide-react";
 
 type Block = {
