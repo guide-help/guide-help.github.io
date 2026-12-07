@@ -51,7 +51,9 @@ async function richText(items = [], assetId = "emoji") {
       href: item.type === "text" && item.text?.link?.url
         ? (item.text.link.url.startsWith("/")
             ? `https://help-guide.notion.site${item.text.link.url}`
-            : item.text.link.url.replace(/^https?:\\/\\/guide-help\\.github\\.io/i, "https://help-guide.notion.site"))
+            : item.text.link.url
+                .replace("https://guide-help.github.io", "https://help-guide.notion.site")
+                .replace("http://guide-help.github.io", "https://help-guide.notion.site"))
         : null,
       emojiUrl: emoji?.url ? await downloadAsset(emoji.url, `${assetId}-emoji-${index}`) : null,
       annotations: {
