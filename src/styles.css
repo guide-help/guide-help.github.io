@@ -243,3 +243,34 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 .document-content .empty-block {
   min-height: 1.5em;
 }
+
+
+/* Breadcrumbs behave like Notion page navigation */
+.breadcrumbs .crumb-item {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border-radius: 4px;
+  text-align: left;
+}
+.breadcrumbs .crumb-item:hover {
+  background: #343434;
+}
+.breadcrumbs .crumb-item:focus-visible {
+  outline: 2px solid #777;
+  outline-offset: 2px;
+}
+.breadcrumbs .crumb-current {
+  cursor: default;
+}
+.breadcrumbs .crumb-current:hover {
+  background: transparent;
+}
+.breadcrumbs .crumb-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
