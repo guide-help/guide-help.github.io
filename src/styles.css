@@ -150,3 +150,28 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   display: inline-block;
   flex: 0 0 auto;
 }
+
+
+/* Center the sidebar toggle label without a highlighted button surface */
+.sidebar .quiet-button.sidebar-hide {
+  width: 100%;
+  height: 36px;
+  margin: 0 0 12px;
+  padding: 0 8px;
+  justify-content: center;
+  background: transparent;
+  color: #c2c1be;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sidebar .quiet-button.sidebar-hide:hover,
+.sidebar .quiet-button.sidebar-hide:focus,
+.sidebar .quiet-button.sidebar-hide:active {
+  background: transparent;
+  box-shadow: none;
+  outline-offset: 2px;
+}
+.sidebar .quiet-button.sidebar-hide span {
+  font-size: 12px;
+  font-weight: 400;
+}
