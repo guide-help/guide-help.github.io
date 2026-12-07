@@ -13,7 +13,8 @@ type Block = {
   url?: string; caption?: string; checked?: boolean; children?: Block[];
   page_id?: string; title?: string; cells?: RichRun[][]; width?: number;
 };
-type PageGroup = { id: string; title: string; pages: Page[]; groups?: PageGroup[] };\ntype Page = { id: string; title: string; icon?: string; iconUrl?: string; blocks: Block[]; children?: Page[]; groups?: PageGroup[] };
+type PageGroup = { id: string; title: string; pages: Page[]; groups?: PageGroup[] };
+type Page = { id: string; title: string; icon?: string; iconUrl?: string; blocks: Block[]; children?: Page[]; groups?: PageGroup[] };
 type Site = { title: string; pages: Page[] };
 const emptySite: Site = { title: "База знаний", pages: [] };
 
