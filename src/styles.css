@@ -116,12 +116,12 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 /* Keep inline Notion custom emoji at text size */
 .document-content img.inline-custom-emoji {
   display: inline-block;
-  width: 1em !important;
-  height: 1em !important;
-  max-width: 1em !important;
-  max-height: 1em !important;
+  width: 1.2em !important;
+  height: 1.2em !important;
+  max-width: 1.2em !important;
+  max-height: 1.2em !important;
   object-fit: contain;
-  vertical-align: -0.15em;
+  vertical-align: -0.2em;
 }
 
 
