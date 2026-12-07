@@ -111,3 +111,15 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 .tree-row:hover { background:#2d2d2d; }
 .tree-page,.tree-chevron { color:#c2c1be; }
 .sidebar-bottom { border-top-color:#393939; color:#999894; }
+
+
+/* Keep inline Notion custom emoji at text size */
+.document-content img.inline-custom-emoji {
+  display: inline-block;
+  width: 1em !important;
+  height: 1em !important;
+  max-width: 1em !important;
+  max-height: 1em !important;
+  object-fit: contain;
+  vertical-align: -0.15em;
+}
