@@ -119,6 +119,8 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
     case "code": return <pre key={key} id={block.id}><code>{block.text ?? ""}</code></pre>;
     case "divider": return <hr key={key} />;
     case "image": return <figure key={key} id={block.id} className="notion-image"><img src={block.url} alt={block.caption ?? ""} style={block.width ? { width: block.width <= 1 ? `${block.width * 100}%` : `${block.width}px` } : undefined} />{block.caption && <figcaption>{block.caption}</figcaption>}</figure>;
+    case "column_list": return <div key={key} id={block.id} className="notion-columns">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</div>;
+    case "column": return <div key={key} id={block.id} className="notion-column">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect))}</div>;
     case "child_page": {
       const page = pagesById.get(block.page_id ?? "");
       return <button key={key} id={block.id} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? block.text ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
