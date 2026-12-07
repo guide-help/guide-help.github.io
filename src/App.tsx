@@ -42,7 +42,8 @@ function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun
     const internal = !!href && /notion\\.(so|site)/i.test(href);
     const ids = internal ? (href!.match(/[0-9a-f]{32}/gi) ?? []) : [];
     const targetPage = ids.map(id => [...(pagesById?.values() ?? [])].find(page => page.id.replace(/-/g, "").toLowerCase() === id.toLowerCase())).find(Boolean);
-    const hash = internal ? decodeURIComponent(href!.split("#")[1]?.split(/[?&]/)[0] ?? "").replace(/-/g, "") : "";
+    const rawHash = internal ? decodeURIComponent(href!.split("#")[1]?.split(/[?&]/)[0] ?? "") : "";
+    const hash = rawHash.length === 32 ? `${rawHash.slice(0,8)}-${rawHash.slice(8,12)}-${rawHash.slice(12,16)}-${rawHash.slice(16,20)}-${rawHash.slice(20)}` : rawHash;
     const targetBlock = hash ? document.getElementById(hash) : null;
     if (internal) return <a key={i} href={hash ? `#${hash}` : undefined} onClick={event => {
       if (targetPage) { event.preventDefault(); onSelect?.(targetPage.id); if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }
@@ -91,20 +92,6 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
   }
 }
 
-function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; activeId: string; onSelect: (id: string) => void; depth?: number }) {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  return <div className="tree">{pages.map((page) => {
-    const hasChildren = !!page.children?.length; const isOpen = expanded[page.id] ?? true;
-    return <div key={page.id}>
-      <div className={`tree-row ${activeId === page.id ? "active" : ""}`} style={{ paddingLeft: 10 + depth * 16 }}>
-        <button className="tree-chevron" aria-label="Развернуть" onClick={() => setExpanded((v) => ({ ...v, [page.id]: !isOpen }))}>{hasChildren ? (isOpen ? <ChevronDown size={14}/> : <ChevronRight size={14}/>) : <span className="chevron-spacer"/>}</button>
-        <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.title}</span></button>
-      </div>
-      {hasChildren && isOpen && <PageTree pages={page.children!} activeId={activeId} onSelect={onSelect} depth={depth+1}/>}
-    </div>;
-  })}</div>;
-}
-
 export default function App() {
   const [site, setSite] = useState<Site>(emptySite); const [activeId, setActiveId] = useState("");
   const [loading, setLoading] = useState(true); const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -116,7 +103,7 @@ export default function App() {
   return <div className="app-shell">
     {sidebarOpen && <aside className="sidebar"><button className="quiet-button sidebar-hide" onClick={() => setSidebarOpen(false)} aria-label="Скрыть панель"><PanelLeftClose size={18}/></button></aside>}
     <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}<span>{activePage?.title ?? "Главная"}</span></div><div className="topbar-right"><span className="read-only"><span className="status-dot"/> Только просмотр</span></div></header>
-      <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,setActiveId))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><Hash size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
+      <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,setActiveId))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><FileText size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
     </main>
   </div>;
 }
