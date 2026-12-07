@@ -51,25 +51,8 @@ function RichText({ runs, fallback = "", pagesById, onSelect }: { runs?: RichRun
       ? <img key={i} className="inline-custom-emoji" src={run.emojiUrl} alt={content || "emoji"} title={content} />
       : <span key={i} style={style}>{content}</span>;
     const href = run.href ?? run.text?.link?.url;
-    const internal = !!href && /notion\.(so|site)/i.test(href);
-    const ids = internal ? (href!.match(/[0-9a-f]{32}/gi) ?? []) : [];
-    const allPages = [...(pagesById?.values() ?? [])];
-    const targetPage = ids.map(id => allPages.find(page => page.id.replace(/-/g, "").toLowerCase() === id.toLowerCase())).find(Boolean);
-    const rawHash = internal ? decodeURIComponent(href!.split("#")[1]?.split(/[?&]/)[0] ?? "") : "";
-    const hash = rawHash.length === 32 ? `${rawHash.slice(0,8)}-${rawHash.slice(8,12)}-${rawHash.slice(12,16)}-${rawHash.slice(16,20)}-${rawHash.slice(20)}` : rawHash;
-    const targetBlock = hash ? document.getElementById(hash) : null;
-    if (internal) return <a key={i} href={href!} target="_blank" rel="noreferrer" onClick={event => {
-      if (targetPage) { event.preventDefault(); onSelect?.(targetPage.id); if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }
-      else if (targetBlock) { event.preventDefault(); targetBlock.scrollIntoView({behavior:"smooth",block:"center"}); }
-      else if (hash) {
-        const ownerPage = allPages.find(page => containsBlock(page.blocks, hash));
-        if (ownerPage) {
-          event.preventDefault();
-          onSelect?.(ownerPage.id);
-          window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({behavior:"smooth",block:"center"}), 120);
-        }
-      }
-    }}>{node}</a>;
+    // Rich-text links to Notion pages/blocks must stay on the original Notion URL.
+    // Only explicit child_page/link_to_page blocks are handled as mirror navigation.
     return href ? <a key={i} href={href} target="_blank" rel="noreferrer">{node}</a> : node;
   })}</>;
 }
