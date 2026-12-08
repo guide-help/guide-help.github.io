@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { ChevronRight, FileText, Menu, PanelLeftClose, ExternalLink } from "lucide-react";
+import { ChevronRight, FileText, Menu, PanelLeftClose, ExternalLink, Link as LinkIcon } from "lucide-react";
 
 type RichRun = {
   plain_text?: string;
@@ -81,6 +81,12 @@ function RichText({ runs, fallback = "" }: { runs?: RichRun[]; fallback?: string
   })}</>;
 }
 
+function pageShareUrl(id: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("page", id);
+  url.hash = "";
+  return url.toString();
+}
 function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; activeId: string; onSelect: (id: string) => void; depth?: number }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return <div className="tree">{pages.map(page => {
@@ -90,6 +96,7 @@ function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; act
       <div className={`tree-row ${activeId === page.id ? "active" : ""}`} style={{paddingLeft: 5 + depth * 14}}>
         {hasChildren ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[page.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
         <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.title}</span></button>
+        <button className="tree-share" type="button" title="Скопировать ссылку на страницу" aria-label={`Скопировать ссылку на страницу «${page.title}»`} onClick={() => { const url = pageShareUrl(page.id); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).catch(() => window.prompt("Скопируйте ссылку на страницу:", url)); else window.prompt("Скопируйте ссылку на страницу:", url); }}><LinkIcon size={13}/></button>
       </div>
       {hasChildren && isExpanded && <div className="tree-children">
         {page.children?.length ? <PageTree pages={page.children} activeId={activeId} onSelect={onSelect} depth={depth + 1}/> : null}
@@ -162,16 +169,38 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
 export default function App() {
   const [site, setSite] = useState<Site>(emptySite); const [activeId, setActiveId] = useState("");
   const [loading, setLoading] = useState(true); const [sidebarOpen, setSidebarOpen] = useState(true);
-  useEffect(() => { fetch(`${import.meta.env.BASE_URL}content/site.json`).then(r => r.ok ? r.json() as Promise<Site> : emptySite).then(data => { setSite(data); const first = flatten(data.pages)[0]; if (first) setActiveId(first.id); }).catch(() => setSite(emptySite)).finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}content/site.json`).then(r => r.ok ? r.json() as Promise<Site> : emptySite).then(data => {
+      setSite(data);
+      const pages = flatten(data.pages);
+      const requestedId = new URLSearchParams(window.location.search).get("page");
+      const requestedPage = requestedId && pages.find(page => page.id === requestedId);
+      const first = requestedPage ?? pages[0];
+      if (first) setActiveId(first.id);
+    }).catch(() => setSite(emptySite)).finally(() => setLoading(false));
+    const syncFromUrl = () => {
+      const requestedId = new URLSearchParams(window.location.search).get("page");
+      if (requestedId) setActiveId(requestedId);
+    };
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
   const allPages = useMemo(() => flatten(site.pages), [site.pages]);
   const pagesById = useMemo(() => new Map(allPages.map(p => [p.id,p])), [allPages]);
   const activePage = pagesById.get(activeId);
+  const selectPage = (id: string) => {
+    setActiveId(id);
+    const url = new URL(window.location.href);
+    url.searchParams.set("page", id);
+    url.hash = "";
+    window.history.pushState({ pageId: id }, "", url);
+  };
   const activePath = activePage ? findPagePath(site.pages, activePage.id) : [];
 
   return <div className="app-shell">
-    <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`} aria-hidden={!sidebarOpen}><button className="quiet-button sidebar-hide" onClick={() => setSidebarOpen(false)} aria-label="Скрыть левую панель" tabIndex={sidebarOpen ? 0 : -1}><PanelLeftClose size={18}/><span>Скрыть левую панель</span></button><PageTree pages={site.pages} activeId={activeId} onSelect={setActiveId}/></aside>
+    <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`} aria-hidden={!sidebarOpen}><button className="quiet-button sidebar-hide" onClick={() => setSidebarOpen(false)} aria-label="Скрыть левую панель" tabIndex={sidebarOpen ? 0 : -1}><PanelLeftClose size={18}/><span>Скрыть левую панель</span></button><PageTree pages={site.pages} activeId={activeId} onSelect={selectPage}/></aside>
     {sidebarOpen && <button className="sidebar-backdrop" aria-label="Скрыть левую панель" onClick={() => setSidebarOpen(false)} />}
-    <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}{activePath.length ? activePath.map((page, index) => <Fragment key={page.id}>{index > 0 && <span className="slash">/</span>}<button type="button" className={`crumb-item ${index === activePath.length - 1 ? "crumb-current" : ""}`} onClick={() => setActiveId(page.id)} aria-current={index === activePath.length - 1 ? "page" : undefined}><PageIcon page={page}/><span>{page.title}</span></button></Fragment>) : <span>Главная</span>}</div><div className="topbar-right"></div></header>
+    <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}{activePath.length ? activePath.map((page, index) => <Fragment key={page.id}>{index > 0 && <span className="slash">/</span>}<button type="button" className={`crumb-item ${index === activePath.length - 1 ? "crumb-current" : ""}`} onClick={() => selectPage(page.id)} aria-current={index === activePath.length - 1 ? "page" : undefined}><PageIcon page={page}/><span>{page.title}</span></button></Fragment>) : <span>Главная</span>}</div><div className="topbar-right"></div></header>
       <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,setActiveId))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><FileText size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
     </main>
   </div>;
