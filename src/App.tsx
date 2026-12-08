@@ -157,25 +157,25 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
   const emptyClass = isEmpty ? "empty-block" : "";
   switch (block.type) {
     case "paragraph": return <p id={anchorId} key={key} className={emptyClass}>{content}</p>;
-    case "heading_1": return <h1 id={block.id} key={key} className={emptyClass}>{content}</h1>;
-    case "heading_2": return <h2 id={block.id} key={key} className={emptyClass}>{content}</h2>;
-    case "heading_3": return <h3 id={block.id} key={key} className={emptyClass}>{content}</h3>;
+    case "heading_1": return <h1 id={anchorId} key={key} className={emptyClass}>{content}</h1>;
+    case "heading_2": return <h2 id={anchorId} key={key} className={emptyClass}>{content}</h2>;
+    case "heading_3": return <h3 id={anchorId} key={key} className={emptyClass}>{content}</h3>;
     case "bulleted_list_item": return <li key={key} id={anchorId} className="bullet">{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</li>;
     case "numbered_list_item": return <li key={key} id={anchorId} className="numbered">{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</li>;
-    case "quote": return <blockquote key={key} id={block.id}>{content}</blockquote>;
-    case "callout": return <aside key={key} id={block.id} className="callout"><span>💡</span><div>{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div></aside>;
-    case "code": return <pre key={key} id={block.id}><code>{block.text ?? ""}</code></pre>;
+    case "quote": return <blockquote key={key} id={anchorId}>{content}</blockquote>;
+    case "callout": return <aside key={key} id={anchorId} className="callout"><span>💡</span><div>{content}{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div></aside>;
+    case "code": return <pre key={key} id={anchorId}><code>{block.text ?? ""}</code></pre>;
     case "divider": return <hr key={key} id={anchorId} />;
-    case "image": return <figure key={key} id={block.id} className="notion-image"><img src={block.url} alt={block.caption ?? ""} style={block.width ? { width: block.width <= 1 ? `${block.width * 100}%` : `${block.width}px` } : undefined} />{block.caption && <figcaption>{block.caption}</figcaption>}</figure>;
-    case "column_list": return <div key={key} id={block.id} className="notion-columns">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div>;
-    case "column": return <div key={key} id={block.id} className="notion-column">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div>;
+    case "image": return <figure key={key} id={anchorId} className="notion-image"><img src={block.url} alt={block.caption ?? ""} style={block.width ? { width: block.width <= 1 ? `${block.width * 100}%` : `${block.width}px` } : undefined} />{block.caption && <figcaption>{block.caption}</figcaption>}</figure>;
+    case "column_list": return <div key={key} id={anchorId} className="notion-columns">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div>;
+    case "column": return <div key={key} id={anchorId} className="notion-column">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div>;
     case "child_page": {
       const page = pagesById.get(block.page_id ?? "");
-      return <button key={key} id={block.id} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? block.text ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
+      return <button key={key} id={anchorId} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? block.text ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
     }
     case "file": return <p key={key} id={anchorId} className="file-block"><a href={originalNotionUrl(block.url)} target="_blank" rel="noreferrer">📎 {block.caption || "Открыть файл"} <ExternalLink size={13}/></a></p>;
-    case "to_do": return <div key={key} id={block.id} className="todo"><input type="checkbox" checked={!!block.checked} readOnly /><span>{content}</span></div>;
-    case "toggle": return <details key={key} id={block.id} className="toggle-block"><summary>{content}</summary><div className="toggle-content">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div></details>;
+    case "to_do": return <div key={key} id={anchorId} className="todo"><input type="checkbox" checked={!!block.checked} readOnly /><span>{content}</span></div>;
+    case "toggle": return <details key={key} id={anchorId} className="toggle-block"><summary>{content}</summary><div className="toggle-content">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div></details>;
     case "link_to_page": {
       const page = pagesById.get(block.page_id ?? "");
       return <button key={key} id={anchorId} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
