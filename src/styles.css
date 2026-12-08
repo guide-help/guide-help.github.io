@@ -363,3 +363,9 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   background: #454545;
   color: #fff;
 }
+
+
+/* Give linked Notion blocks room below the sticky top bar. */
+.document-content [id] {
+  scroll-margin-top: 64px;
+}
