@@ -5,7 +5,7 @@ button, input { font: inherit; }
 button { color: inherit; }
 a { color: inherit; }
 .app-shell { min-height: 100vh; display: flex; background: #fff; }
-.sidebar { width:260px; flex:0 0 260px; height:100vh; position:sticky; top:0; display:flex; flex-direction:column; align-items:stretch; background:#fff; border-right:1px solid #eee; padding:8px 5px; }
+.sidebar { width:300px; flex:0 0 300px; height:100vh; position:sticky; top:0; display:flex; flex-direction:column; align-items:stretch; background:#fff; border-right:1px solid #eee; padding:8px 5px; }
 .workspace { height:42px; display:flex; align-items:center; gap:9px; padding:0 8px; font-size:14px; font-weight:600; }
 .workspace-mark { display:grid; place-items:center; width:23px; height:23px; background:#252525; color:white; border-radius:5px; font-weight:700; font-size:14px; }
 .workspace svg { margin-left:auto; color:#999; }
@@ -75,7 +75,7 @@ a { color: inherit; }
 .setup-note strong { color:#444; font-weight:600; }
 .setup-note p { margin:5px 0 0; }
 .loading { color:#999; font-size:13px; }
-@media(max-width:700px) { .sidebar { position:fixed; z-index:5; width:260px; flex-basis:260px; box-shadow:8px 0 30px rgba(0,0,0,.08); } .document { padding:48px 24px 80px; } .document-title { font-size:31px; } .topbar { padding:0 15px; } .topbar-right { display:none; } }
+@media(max-width:700px) { .sidebar { position:fixed; z-index:5; width:300px; flex-basis:300px; box-shadow:8px 0 30px rgba(0,0,0,.08); } .document { padding:48px 24px 80px; } .document-title { font-size:31px; } .topbar { padding:0 15px; } .topbar-right { display:none; } }
 
 
 /* Dark Notion theme */
@@ -218,8 +218,8 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   will-change: width, flex-basis, transform;
 }
 .sidebar.sidebar-open {
-  width: 260px;
-  flex: 0 0 260px;
+  width: 300px;
+  flex: 0 0 300px;
   opacity: 1;
   transform: translateX(0);
 }
