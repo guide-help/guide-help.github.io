@@ -45,7 +45,7 @@ function mirrorNotionHref(value: string | null | undefined, pagesById: Map<strin
     const host = url.hostname.toLowerCase();
     const isNotion = host === "notion.so" || host.endsWith(".notion.so") || host === "notion.site" || host.endsWith(".notion.site") || host === "app.notion.com" || host === "guide-help.github.io" || host === "www.guide-help.github.io";
     if (!isNotion) return value;
-    const pathMatch = url.pathname.match(/[a-f0-9]{32}/i);
+    const pathMatch = url.pathname.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|[a-f0-9]{32}/i);
     const rawPageId = pathMatch?.[0];
     const page = rawPageId ? [...pagesById.values()].find(item => item.id.replace(/-/g, "").toLowerCase() === rawPageId.toLowerCase()) : currentPageId ? pagesById.get(currentPageId) : undefined;
     const rawBlockId = decodeURIComponent(url.hash.slice(1)).replace(/-/g, "");
