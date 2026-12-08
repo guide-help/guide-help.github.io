@@ -352,8 +352,8 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   background: transparent;
   color: #999894;
   cursor: pointer;
-  opacity: 1;
-  transition: background 120ms ease, color 120ms ease;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
 }
 .tree-row:hover .tree-share,
 .tree-row:focus-within .tree-share {
@@ -362,7 +362,4 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 .tree-share:hover {
   background: #454545;
   color: #fff;
-}
-@media (hover: none) {
-  .tree-share { opacity: 1; }
 }
