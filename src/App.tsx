@@ -38,6 +38,15 @@ function originalNotionUrl(value?: string | null): string | undefined {
 
 function blockDomId(id?: string) { return id?.replace(/-/g, "") || undefined; }
 
+function collectHeadings(blocks: Block[]): { id: string; title: string; level: number }[] {
+  return blocks.flatMap(block => {
+    const level = block.type === "heading_1" ? 1 : block.type === "heading_2" ? 2 : block.type === "heading_3" ? 3 : 0;
+    const title = block.text ?? block.rich_text?.map(run => run.plain_text ?? run.text?.content ?? "").join("") ?? "";
+    const own = level && block.id && title.trim() ? [{ id: blockDomId(block.id)!, title: title.trim(), level }] : [];
+    return [...own, ...collectHeadings(block.children ?? [])];
+  });
+}
+
 function mirrorNotionHref(value: string | null | undefined, pagesById: Map<string, Page>, currentPageId?: string): string | undefined {
   if (!value) return undefined;
   try {
@@ -218,6 +227,20 @@ export default function App() {
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, [allPages]);
   const activePage = pagesById.get(activeId);
+  const headings = useMemo(() => activePage ? collectHeadings(activePage.blocks) : [], [activePage]);
+  const [activeHeadingId, setActiveHeadingId] = useState("");
+  useEffect(() => {
+    setActiveHeadingId(headings[0]?.id ?? "");
+    if (!headings.length) return;
+    const elements = headings.map(item => document.getElementById(item.id)).filter((item): item is HTMLElement => !!item);
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible[0]?.target.id) setActiveHeadingId(visible[0].target.id);
+    }, { rootMargin: "-90px 0px -72% 0px", threshold: 0 });
+    elements.forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, [headings, activeId, loading]);
   useEffect(() => {
     document.title = activePage?.title || site.title || "Гайд по ускорению";
     const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -248,6 +271,18 @@ export default function App() {
     {sidebarOpen && <button className="sidebar-backdrop" aria-label="Скрыть левую панель" onClick={() => setSidebarOpen(false)} />}
     <main className="main-area"><header className="topbar"><div className="breadcrumbs">{!sidebarOpen && <button className="icon-button" onClick={()=>setSidebarOpen(true)} aria-label="Показать панель"><Menu size={18}/></button>}{activePath.length ? activePath.map((page, index) => <Fragment key={page.id}>{index > 0 && <span className="slash">/</span>}<button type="button" className={`crumb-item ${index === activePath.length - 1 ? "crumb-current" : ""}`} onClick={() => selectPage(page.id)} aria-current={index === activePath.length - 1 ? "page" : undefined}><PageIcon page={page}/><span>{page.title}</span></button></Fragment>) : <span>Главная</span>}</div><div className="topbar-right"></div></header>
       <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,selectPage,activePage.id))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><FileText size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
+      {headings.length > 0 && <nav className="table-of-contents" aria-label="Содержание страницы">
+        <div className="toc-title">Содержание</div>
+        {headings.map(item => <a key={item.id} href={`#${item.id}`} className={`toc-link toc-level-${item.level} ${activeHeadingId === item.id ? "toc-active" : ""}`} onClick={event => {
+          event.preventDefault();
+          const target = document.getElementById(item.id);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+            window.history.replaceState(null, "", `#${item.id}`);
+            setActiveHeadingId(item.id);
+          }
+        }}>{item.title}</a>)}
+      </nav>}
     </main>
   </div>;
 }
