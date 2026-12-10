@@ -139,7 +139,7 @@ async function buildPage(pageId,suppliedTitle) {
   else if (page.icon?.type === "custom_emoji") { icon = page.icon.custom_emoji.name; iconUrl = await downloadAsset(page.icon.custom_emoji.url, `${page.id}-custom-icon`); }
   if (pageId.replace(/-/g, "").toLowerCase() === ROOT_ID.toLowerCase()) {
     icon = "🕵️";
-    iconUrl = "https://notion-emojis.s3-us-west-2.amazonaws.com/prod/svg-twitter/1f575-fe0f.svg";
+    iconUrl = "/detective.svg";
   }
   return { id:page.id, title, icon, iconUrl, blocks:normalized, children, groups };
 }
