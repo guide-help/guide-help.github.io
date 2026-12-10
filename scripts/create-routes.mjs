@@ -31,14 +31,17 @@ function makeHtml(page) {
   html = html.replace(/<\/head>/i, `<link rel="canonical" href="${escapeHtml(url)}" />\\n  </head>`);
   return html;
 }
+function collectGroups(groups, output) {
+  for (const group of groups || []) {
+    collect(group.pages, output);
+    collectGroups(group.groups, output);
+  }
+}
 function collect(pages, output = []) {
   for (const page of pages || []) {
     output.push(page);
     collect(page.children, output);
-    for (const group of page.groups || []) {
-      collect(group.pages, output);
-      collect(group.groups?.flatMap(item => item.pages) || [], output);
-    }
+    collectGroups(page.groups, output);
   }
   return output;
 }
