@@ -28,8 +28,8 @@ function makeHtml(page) {
   html = setMeta(html, /<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${escapeHtml(title)}" />`);
   html = setMeta(html, /<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${escapeHtml(description)}" />`);
   html = setMeta(html, /<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${escapeHtml(url)}" />`);
-  html = setMeta(html, /<meta name="twitter:title" content="[^"]*"\\s*\\/>/, `<meta name="twitter:title" content="${escapeHtml(title)}" />`);
-  html = html.replace(/<head>/i, `<head>\\n    <meta name="twitter:description" content="${escapeHtml(description)}" />`);
+  html = setMeta(html, /<meta name="twitter:title" content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${escapeHtml(title)}" />`);
+  html = html.replace(/<head>/i, `<head>\n    <meta name="twitter:description" content="${escapeHtml(description)}" />`);
   html = html.replace(/<\/head>/i, `<link rel="canonical" href="${escapeHtml(url)}" />\n  </head>`);
   return html;
 }
