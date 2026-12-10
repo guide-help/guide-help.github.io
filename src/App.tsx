@@ -38,11 +38,13 @@ function originalNotionUrl(value?: string | null): string | undefined {
 
 function blockDomId(id?: string) { return id?.replace(/-/g, "") || undefined; }
 
-function collectHeadings(blocks: Block[]): { id: string; title: string; level: number }[] {
+function collectHeadings(blocks: Block[]): { id: string; title: string; rich_text?: RichRun[] }[] {
   return blocks.flatMap(block => {
-    const level = block.type === "heading_1" ? 1 : block.type === "heading_2" ? 2 : block.type === "heading_3" ? 3 : 0;
     const title = block.text ?? block.rich_text?.map(run => run.plain_text ?? run.text?.content ?? "").join("") ?? "";
-    const own = level && block.id && title.trim() ? [{ id: blockDomId(block.id)!, title: title.trim(), level }] : [];
+    const hasEmojiImage = block.rich_text?.some(run => !!run.emojiUrl) ?? false;
+    const own = block.type === "heading_1" && block.id && (title.trim() || hasEmojiImage)
+      ? [{ id: blockDomId(block.id)!, title: title.trim(), rich_text: block.rich_text }]
+      : [];
     return [...own, ...collectHeadings(block.children ?? [])];
   });
 }
@@ -273,7 +275,7 @@ export default function App() {
       <article className="document">{loading ? <div className="loading">Загружаем страницы…</div> : activePage ? <><div className="document-icon"><PageIcon page={activePage}/></div><h1 className="document-title">{activePage.title}</h1><div className="document-content">{activePage.blocks.map((b,i)=>renderBlock(b,i,pagesById,selectPage,activePage.id))}</div></> : <><div className="empty-icon"><FileText size={30}/></div><h1 className="document-title">Зеркало Notion</h1><p className="empty-lead">Сайт подготовлен. Здесь появятся страницы из вашей базы знаний.</p><div className="setup-note"><FileText size={17}/><div><strong>Следующий шаг — подключить Notion</strong><p>После настройки интеграции страницы и вложенные блоки будут загружаться сюда автоматически.</p></div></div></>}</article>
       {headings.length > 0 && <nav className="table-of-contents" aria-label="Содержание страницы">
         <div className="toc-title">Содержание</div>
-        {headings.map(item => <a key={item.id} href={`#${item.id}`} className={`toc-link toc-level-${item.level} ${activeHeadingId === item.id ? "toc-active" : ""}`} onClick={event => {
+        {headings.map(item => <a key={item.id} href={`#${item.id}`} className={`toc-link toc-level-1 ${activeHeadingId === item.id ? "toc-active" : ""}`} onClick={event => {
           event.preventDefault();
           const target = document.getElementById(item.id);
           if (target) {
@@ -281,7 +283,7 @@ export default function App() {
             window.history.replaceState(null, "", `#${item.id}`);
             setActiveHeadingId(item.id);
           }
-        }}>{item.title}</a>)}
+        }}><RichText runs={item.rich_text} fallback={item.title} pagesById={pagesById} currentPageId={activePage?.id} /></a>)}
       </nav>}
     </main>
   </div>;
