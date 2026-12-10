@@ -212,10 +212,15 @@ export default function App() {
   const pagesById = useMemo(() => new Map(allPages.map(p => [p.id,p])), [allPages]);
   const activePage = pagesById.get(activeId);
   useEffect(() => {
-    document.title = activePage
-      ? (activePage.id === site.pages[0]?.id ? activePage.title : `${activePage.title} — ${site.title}`)
-      : site.title || "Гайд по ускорению";
-  }, [activePage, site.title, site.pages]);
+    document.title = activePage?.title || site.title || "Гайд по ускорению";
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (favicon && activePage) {
+      const emoji = activePage.icon || "📄";
+      const svgData = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="54">${emoji}</text></svg>`;
+      favicon.href = activePage.iconUrl || `data:image/svg+xml,${encodeURIComponent(svgData)}`;
+      favicon.type = activePage.iconUrl ? "image/svg+xml" : "image/svg+xml";
+    }
+  }, [activePage, site.title]);
   useEffect(() => {
     if (loading || !activePage || !window.location.hash) return;
     const targetId = decodeURIComponent(window.location.hash.slice(1)).replace(/-/g, "");
