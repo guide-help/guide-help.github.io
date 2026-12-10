@@ -51,9 +51,11 @@ function mirrorNotionHref(value: string | null | undefined, pagesById: Map<strin
     const isMirrorHost = host === "guide-help.github.io" || host === "www.guide-help.github.io";
     const page = rawPageId
       ? [...pagesById.values()].find(item => item.id.replace(/-/g, "").toLowerCase() === rawPageId.replace(/-/g, "").toLowerCase())
-      : isMirrorHost
+      : pathSlug
         ? [...pagesById.values()].find(item => item.slug === pathSlug)
-        : currentPageId ? pagesById.get(currentPageId) : undefined;
+        : isMirrorHost
+          ? [...pagesById.values()].find(item => item.slug === "")
+          : currentPageId ? pagesById.get(currentPageId) : undefined;
     if (!page) return value;
     const route = page.slug ? `/${encodeURIComponent(page.slug)}/` : "/";
     return route + url.hash;
