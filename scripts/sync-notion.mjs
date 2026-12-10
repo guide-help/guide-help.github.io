@@ -137,6 +137,10 @@ async function buildPage(pageId,suppliedTitle) {
   else if (page.icon?.type === "external") iconUrl = page.icon.external.url;
   else if (page.icon?.type === "file") iconUrl = await downloadAsset(page.icon.file.url, `${page.id}-icon`);
   else if (page.icon?.type === "custom_emoji") { icon = page.icon.custom_emoji.name; iconUrl = await downloadAsset(page.icon.custom_emoji.url, `${page.id}-custom-icon`); }
+  if (pageId.replace(/-/g, "").toLowerCase() === ROOT_ID.toLowerCase()) {
+    icon = "🕵️";
+    iconUrl = "https://notion-emojis.s3-us-west-2.amazonaws.com/prod/svg-twitter/1f575-fe0f.svg";
+  }
   return { id:page.id, title, icon, iconUrl, blocks:normalized, children, groups };
 }
 const root = await buildPage(ROOT_ID); const site = { title:root.title, pages:[root] };
