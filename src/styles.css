@@ -370,22 +370,32 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   scroll-margin-top: 64px;
 }
 
-/* Premium sidebar item — restrained animated gradient, inspired by the Premium link */
+/* Premium sidebar item — centered label with animated gradient border */
 .tree-row.premium-row {
   position: relative;
   isolation: isolate;
   justify-content: center;
-}
-.tree-row.premium-row .tree-page {
-  width: auto;
-  flex: 0 1 auto;
-}
+  padding-left: 0 !important;
+  padding-right: 0;
   border: 1px solid transparent;
   background:
     linear-gradient(#242424, #242424) padding-box,
     linear-gradient(110deg, #e879bd, #a78bfa, #67c7e8, #e879bd) border-box;
   background-size: 100% 100%, 300% 100%;
   animation: premium-border-flow 5s linear infinite;
+}
+.tree-row.premium-row .tree-page {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+.tree-row.premium-row .tree-chevron {
+  position: absolute;
+  left: 3px;
+}
+.tree-row.premium-row .tree-share {
+  position: absolute;
+  right: 3px;
 }
 .tree-row.premium-row:hover,
 .tree-row.premium-row.active {
