@@ -449,3 +449,46 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 @media (prefers-reduced-motion: reduce) {
   .page-link-block.premium-page-link { animation: none; }
 }
+
+
+/* Notion-style floating table of contents on the right */
+.table-of-contents {
+  position: fixed;
+  top: 96px;
+  right: max(24px, calc((100vw - 1500px) / 2));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 190px;
+  max-height: calc(100vh - 124px);
+  overflow-y: auto;
+  padding: 4px 0 12px 12px;
+  border-left: 1px solid #393939;
+  scrollbar-width: thin;
+}
+.toc-title {
+  margin: 0 0 5px;
+  color: #92918e;
+  font-size: 11px;
+  font-weight: 600;
+}
+.toc-link {
+  display: block;
+  overflow: hidden;
+  color: #92918e !important;
+  font-size: 12px;
+  line-height: 1.4;
+  text-decoration: none !important;
+  text-overflow: ellipsis;
+  transition: color 120ms ease;
+}
+.toc-link:hover,
+.toc-link.toc-active {
+  color: #e6e5e3 !important;
+}
+.toc-level-2 { padding-left: 10px; }
+.toc-level-3 { padding-left: 20px; }
+@media (max-width: 1350px) {
+  .table-of-contents { display: none; }
+}
