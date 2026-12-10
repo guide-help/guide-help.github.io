@@ -385,9 +385,13 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   animation: premium-border-flow 5s linear infinite;
 }
 .tree-row.premium-row .tree-page {
-  width: auto;
-  flex: 0 0 auto;
-  margin: 0 auto;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 60px);
+  flex: none;
+  margin: 0;
 }
 .tree-row.premium-row .tree-chevron {
   position: absolute;
