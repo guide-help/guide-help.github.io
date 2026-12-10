@@ -46,8 +46,14 @@ function mirrorNotionHref(value: string | null | undefined, pagesById: Map<strin
     const isNotion = host === "notion.so" || host.endsWith(".notion.so") || host === "notion.site" || host.endsWith(".notion.site") || host === "app.notion.com" || host === "guide-help.github.io" || host === "www.guide-help.github.io";
     if (!isNotion) return value;
     const pathMatch = url.pathname.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|[a-f0-9]{32}/i);
-    const rawPageId = pathMatch?.[0];
-    const page = rawPageId ? [...pagesById.values()].find(item => item.id.replace(/-/g, "").toLowerCase() === rawPageId.toLowerCase()) : currentPageId ? pagesById.get(currentPageId) : undefined;
+    const rawPageId = pathMatch?.[0] || url.searchParams.get("page");
+    const pathSlug = decodeURIComponent(url.pathname.replace(/^\\/+|\\/+$/g, ""));
+    const isMirrorHost = host === "guide-help.github.io" || host === "www.guide-help.github.io";
+    const page = rawPageId
+      ? [...pagesById.values()].find(item => item.id.replace(/-/g, "").toLowerCase() === rawPageId.replace(/-/g, "").toLowerCase())
+      : isMirrorHost && pathSlug
+        ? [...pagesById.values()].find(item => item.slug === pathSlug)
+        : currentPageId ? pagesById.get(currentPageId) : undefined;
     if (!page) return value;
     const route = page.slug ? `/${encodeURIComponent(page.slug)}/` : "/";
     return route + url.hash;
