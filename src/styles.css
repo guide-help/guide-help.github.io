@@ -369,3 +369,61 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 .document-content [id] {
   scroll-margin-top: 64px;
 }
+
+/* Amnezia Premium: pink title with a restrained animated rainbow aura */
+.tree-row.premium-row {
+  isolation: isolate;
+  border: 1px solid rgba(232, 112, 190, .16);
+  background: linear-gradient(105deg, rgba(225, 91, 174, .075), rgba(151, 105, 235, .055), rgba(91, 180, 226, .045));
+  background-size: 220% 220%;
+  animation: premium-rainbow-wash 9s ease-in-out infinite;
+}
+.tree-row.premium-row:hover,
+.tree-row.premium-row.active {
+  background-color: rgba(224, 112, 190, .12);
+}
+.tree-row.premium-row .tree-page {
+  position: relative;
+  z-index: 1;
+  color: #f0a0d0;
+}
+.tree-row.premium-row .tree-page span:last-child {
+  background: linear-gradient(90deg, #f3a0cf 0%, #e9a1e9 48%, #c4a8ff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font-weight: 600;
+}
+.tree-row.premium-row .tree-chevron,
+.tree-row.premium-row .tree-share {
+  position: relative;
+  z-index: 1;
+  color: #d99acb;
+}
+.tree-row.premium-row::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border-radius: 7px;
+  background: linear-gradient(110deg, rgba(255, 104, 190, .18), rgba(180, 112, 255, .16), rgba(90, 196, 255, .13), rgba(255, 190, 110, .13));
+  background-size: 260% 260%;
+  filter: blur(9px);
+  opacity: .48;
+  animation: premium-rainbow-glow 11s linear infinite;
+  pointer-events: none;
+}
+@keyframes premium-rainbow-wash {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes premium-rainbow-glow {
+  0% { background-position: 0% 50%; opacity: .32; }
+  50% { background-position: 100% 50%; opacity: .58; }
+  100% { background-position: 0% 50%; opacity: .32; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-row.premium-row,
+  .tree-row.premium-row::after { animation: none; }
+}
+
