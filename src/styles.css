@@ -369,3 +369,37 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 .document-content [id] {
   scroll-margin-top: 64px;
 }
+
+/* Premium sidebar item — restrained animated gradient, inspired by the Premium link */
+.tree-row.premium-row {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#242424, #242424) padding-box,
+    linear-gradient(110deg, #e879bd, #a78bfa, #67c7e8, #e879bd) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: premium-border-flow 5s linear infinite;
+}
+.tree-row.premium-row:hover,
+.tree-row.premium-row.active {
+  background:
+    linear-gradient(#303030, #303030) padding-box,
+    linear-gradient(110deg, #e879bd, #a78bfa, #67c7e8, #e879bd) border-box;
+  background-size: 100% 100%, 300% 100%;
+}
+.tree-row.premium-row .tree-page span:last-child {
+  color: #f0a0d0;
+  font-weight: 600;
+}
+.tree-row.premium-row .tree-chevron,
+.tree-row.premium-row .tree-share {
+  color: #d99acb;
+}
+@keyframes premium-border-flow {
+  from { background-position: 0 0, 0% 50%; }
+  to { background-position: 0 0, 300% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-row.premium-row { animation: none; }
+}
