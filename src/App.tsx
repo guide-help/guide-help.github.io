@@ -135,7 +135,7 @@ function PageGroups({ groups, activeId, onSelect, depth }: { groups: PageGroup[]
     const isExpanded = expanded[group.id] ?? false;
     const hasContents = !!group.pages.length || !!group.groups?.length;
     return <div key={group.id}>
-      <div className="tree-row" style={{paddingLeft:5 + depth * 14}}>
+      <div className="tree-row" style={{paddingLeft:5 + depth * 14 + 23}}>
         {hasContents ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[group.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
         <button className="tree-page" onClick={() => setExpanded(old => ({...old,[group.id]:!isExpanded}))}><span>{group.title}</span></button>
       </div>
