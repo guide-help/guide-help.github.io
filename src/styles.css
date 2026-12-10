@@ -385,22 +385,27 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   animation: premium-border-flow 5s linear infinite;
 }
 .tree-row.premium-row .tree-page {
-  position: relative;
-  left: auto;
-  transform: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
   width: 100%;
   max-width: none;
   min-width: 0;
-  flex: 1 1 auto;
+  height: 100%;
+  flex: none;
   justify-content: center;
   margin: 0;
+  padding: 5px 30px;
 }
 .tree-row.premium-row .tree-chevron {
   position: absolute;
+  z-index: 2;
   left: 3px;
 }
 .tree-row.premium-row .tree-share {
   position: absolute;
+  z-index: 2;
   right: 3px;
 }
 .tree-row.premium-row:hover,
