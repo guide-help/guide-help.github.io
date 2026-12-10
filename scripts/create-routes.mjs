@@ -57,6 +57,6 @@ for (const page of pages) {
 const sitemapUrls = pages.map(page => {
   const url = BASE + (page.slug ? "/" + encodeURIComponent(page.slug) + "/" : "/");
   return `  <url><loc>${escapeHtml(url)}</loc></url>`;
-}).join("\\n");
-await fs.writeFile(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n${sitemapUrls}\\n</urlset>\\n`);
-await fs.writeFile(path.join(DIST, "robots.txt"), `User-agent: *\\nAllow: /\\nSitemap: ${BASE}/sitemap.xml\\n`);
+}).join("\n");
+await fs.writeFile(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls}\n</urlset>\n`);
+await fs.writeFile(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${BASE}/sitemap.xml\n`);
