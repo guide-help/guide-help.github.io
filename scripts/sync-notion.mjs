@@ -1,5 +1,5 @@
 const API = "https://api.notion.com/v1";
-const VERSION = "2025-09-03";
+const VERSION = "2022-06-28";
 const ROOT_ID = (process.env.NOTION_ROOT_PAGE_ID || "1f72684dab0d8092a582ed6328632d06").replace(/-/g, "");
 const TOKEN = process.env.NOTION_TOKEN;
 if (!TOKEN) throw new Error("Missing NOTION_TOKEN");
@@ -29,17 +29,6 @@ function pageSlug(title, isRoot = false) {
 }
 
 const headers = { Authorization: `Bearer ${TOKEN}`, "Notion-Version": VERSION, "Content-Type": "application/json" };
-const customEmojiByName = new Map();
-async function loadCustomEmojis() {
-  let cursor;
-  do {
-    const query = new URLSearchParams({ page_size: "100" });
-    if (cursor) query.set("start_cursor", cursor);
-    const data = await notion(`/custom_emojis?${query}`);
-    for (const emoji of data.results || []) if (emoji.name && emoji.url) customEmojiByName.set(emoji.name, emoji.url);
-    cursor = data.has_more ? data.next_cursor : undefined;
-  } while (cursor);
-}
 
 function originalNotionUrl(value) {
   if (typeof value !== "string" || !value) return value;
@@ -76,27 +65,27 @@ async function richText(items = [], assetId = "emoji") {
   const output = [];
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
-    const emoji = item.type === "mention" && item.mention?.type === "custom_emoji" ? item.mention.custom_emoji : item.type === "custom_emoji" ? item.custom_emoji : null;
-    const content = item.plain_text || item.text?.content || emoji?.name || "";
-    const annotations = { bold: !!item.annotations?.bold, italic: !!item.annotations?.italic, strikethrough: !!item.annotations?.strikethrough, underline: !!item.annotations?.underline, code: !!item.annotations?.code, color: item.annotations?.color || "default" };
-    const href = item.type === "text" && item.text?.link?.url ? (item.text.link.url.startsWith("/") ? `https://help-guide.notion.site${item.text.link.url}` : item.text.link.url.replace("https://guide-help.github.io", "https://help-guide.notion.site").replace("http://guide-help.github.io", "https://help-guide.notion.site")) : null;
-    const addEmoji = async (name, url, suffix) => {
-      const asset = url ? await downloadAsset(url, `${assetId}-emoji-${index}-${suffix}`) : null;
-      output.push({ plain_text: name, href: null, emojiUrl: asset, annotations });
-    };
-    if (emoji?.url) { await addEmoji(content, emoji.url, "mention"); continue; }
-    const tokenPattern = /:([A-Za-z0-9_-]+):/g;
-    let last = 0, match, found = false;
-    while ((match = tokenPattern.exec(content)) !== null) {
-      const emojiUrl = customEmojiByName.get(match[1]);
-      if (!emojiUrl) continue;
-      found = true;
-      if (match.index > last) output.push({ plain_text: content.slice(last, match.index), href, annotations });
-      await addEmoji(match[1], emojiUrl, match.index);
-      last = match.index + match[0].length;
-    }
-    if (found) { if (last < content.length) output.push({ plain_text: content.slice(last), href, annotations }); }
-    else output.push({ plain_text: content, href, emojiUrl: null, annotations });
+    // In Notion rich_text, custom emojis are encoded as a mention:
+    // { type: "mention", mention: { type: "custom_emoji", custom_emoji: { id, name, url } } }
+    const emoji = item.type === "mention" && item.mention?.type === "custom_emoji"
+      ? item.mention.custom_emoji
+      : item.type === "custom_emoji" ? item.custom_emoji : null;
+    output.push({
+      plain_text: item.plain_text || item.text?.content || emoji?.name || "",
+      href: item.type === "text" && item.text?.link?.url
+        ? (item.text.link.url.startsWith("/")
+            ? `https://help-guide.notion.site${item.text.link.url}`
+            : item.text.link.url
+                .replace("https://guide-help.github.io", "https://help-guide.notion.site")
+                .replace("http://guide-help.github.io", "https://help-guide.notion.site"))
+        : null,
+      emojiUrl: emoji?.url ? await downloadAsset(emoji.url, `${assetId}-emoji-${index}`) : null,
+      annotations: {
+        bold: !!item.annotations?.bold, italic: !!item.annotations?.italic,
+        strikethrough: !!item.annotations?.strikethrough, underline: !!item.annotations?.underline,
+        code: !!item.annotations?.code, color: item.annotations?.color || "default"
+      }
+    });
   }
   return output;
 }
@@ -178,7 +167,6 @@ async function buildPage(pageId,suppliedTitle) {
   }
   return { id:page.id, title, slug:pageSlug(title, pageId.replace(/-/g, "").toLowerCase() === ROOT_ID.toLowerCase()), icon, iconUrl, blocks:normalized, children, groups };
 }
-await loadCustomEmojis();
 const root = await buildPage(ROOT_ID); const site = { title:root.title, pages:[root] };
 const fs = await import("node:fs/promises"); await fs.mkdir("public/content",{recursive:true});
 await fs.writeFile("public/content/site.json",JSON.stringify(site,null,2)+"\n");
