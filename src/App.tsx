@@ -173,14 +173,14 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
     case "column": return <div key={key} id={anchorId} className="notion-column">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div>;
     case "child_page": {
       const page = pagesById.get(block.page_id ?? "");
-      return <button key={key} id={anchorId} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? block.text ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
+      return <button key={key} id={anchorId} className={`page-link-block ${page?.slug === "amnezia-premium" ? "premium-page-link" : ""}`} onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? block.text ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
     }
     case "file": return <p key={key} id={anchorId} className="file-block"><a href={originalNotionUrl(block.url)} target="_blank" rel="noreferrer">📎 {block.caption || "Открыть файл"} <ExternalLink size={13}/></a></p>;
     case "to_do": return <div key={key} id={anchorId} className="todo"><input type="checkbox" checked={!!block.checked} readOnly /><span>{content}</span></div>;
     case "toggle": return <details key={key} id={anchorId} className="toggle-block"><summary>{content}</summary><div className="toggle-content">{block.children?.map((b,i)=>renderBlock(b,i,pagesById,onSelect,currentPageId))}</div></details>;
     case "link_to_page": {
       const page = pagesById.get(block.page_id ?? "");
-      return <button key={key} id={anchorId} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
+      return <button key={key} id={anchorId} className={`page-link-block ${page?.slug === "amnezia-premium" ? "premium-page-link" : ""}`} onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
     }
     case "bookmark": case "embed": case "link_preview":
       return <a key={key} className="bookmark-block" href={mirrorNotionHref(block.url, pagesById, currentPageId) ?? originalNotionUrl(block.url)} target="_blank" rel="noreferrer"><span>🔗</span><span>{block.caption || block.url}</span><ExternalLink size={14}/></a>;
