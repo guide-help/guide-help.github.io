@@ -191,7 +191,7 @@ export default function App() {
       setSite(data);
       const pages = flatten(data.pages);
       const requestedId = new URLSearchParams(window.location.search).get("page");
-      const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\\/+|\\/+$/g, ""));
+      const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ""));
       const requestedPage = pages.find(page => page.slug === pathSlug) || (requestedId && pages.find(page => page.id === requestedId));
       const first = requestedPage ?? pages[0];
       if (first) setActiveId(first.id);
@@ -202,7 +202,7 @@ export default function App() {
   useEffect(() => {
     const syncFromUrl = () => {
       const requestedId = new URLSearchParams(window.location.search).get("page");
-      const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\\/+|\\/+$/g, ""));
+      const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ""));
       const matched = allPages.find(page => page.slug === pathSlug) || (requestedId ? allPages.find(page => page.id === requestedId) : undefined);
       if (matched) setActiveId(matched.id);
     };
