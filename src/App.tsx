@@ -237,10 +237,9 @@ export default function App() {
   }, [loading, activeId, activePage]);
   const selectPage = (id: string) => {
     setActiveId(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set("page", id);
-    url.hash = "";
-    window.history.pushState({ pageId: id }, "", url);
+    const selected = pagesById.get(id);
+    const route = selected?.slug ? `/${encodeURIComponent(selected.slug)}/` : "/";
+    window.history.pushState({ pageId: id }, "", route);
   };
   const activePath = activePage ? findPagePath(site.pages, activePage.id) : [];
 
