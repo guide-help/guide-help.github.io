@@ -374,6 +374,12 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 .tree-row.premium-row {
   position: relative;
   isolation: isolate;
+  justify-content: center;
+}
+.tree-row.premium-row .tree-page {
+  width: auto;
+  flex: 0 1 auto;
+}
   border: 1px solid transparent;
   background:
     linear-gradient(#242424, #242424) padding-box,
@@ -389,10 +395,7 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
   background-size: 100% 100%, 300% 100%;
 }
 .tree-row.premium-row .tree-page .premium-word {
-  background: linear-gradient(90deg, #f3a0cf 0%, #e9a1e9 48%, #c4a8ff 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  color: rgb(193, 76, 138);
   font-weight: 600;
 }
 .tree-row.premium-row .tree-chevron,
