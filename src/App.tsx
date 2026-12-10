@@ -45,7 +45,9 @@ function collectHeadings(blocks: Block[]): { id: string; title: string; rich_tex
     const own = block.type === "heading_1" && block.id && (title.trim() || hasEmojiImage)
       ? [{ id: blockDomId(block.id)!, title: title.trim(), rich_text: block.rich_text }]
       : [];
-    return [...own, ...collectHeadings(block.children ?? [])];
+    // Headings inside Notion toggles are hidden until expanded, so keep them out of the TOC.
+    const nested = block.type === "toggle" ? [] : collectHeadings(block.children ?? []);
+    return [...own, ...nested];
   });
 }
 
