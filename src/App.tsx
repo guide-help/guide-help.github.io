@@ -51,7 +51,7 @@ function mirrorNotionHref(value: string | null | undefined, pagesById: Map<strin
     const isMirrorHost = host === "guide-help.github.io" || host === "www.guide-help.github.io";
     const page = rawPageId
       ? [...pagesById.values()].find(item => item.id.replace(/-/g, "").toLowerCase() === rawPageId.replace(/-/g, "").toLowerCase())
-      : isMirrorHost && pathSlug
+      : isMirrorHost
         ? [...pagesById.values()].find(item => item.slug === pathSlug)
         : currentPageId ? pagesById.get(currentPageId) : undefined;
     if (!page) return value;
@@ -181,7 +181,7 @@ function renderBlock(block: Block, index: number, pagesById: Map<string, Page>, 
       return <button key={key} id={anchorId} className="page-link-block" onClick={() => block.page_id && onSelect(block.page_id)}><PageIcon page={page}/><span>{page?.title ?? block.title ?? "Открыть страницу"}</span><ChevronRight size={16}/></button>;
     }
     case "bookmark": case "embed": case "link_preview":
-      return <a key={key} className="bookmark-block" href={originalNotionUrl(block.url)} target="_blank" rel="noreferrer"><span>🔗</span><span>{block.caption || block.url}</span><ExternalLink size={14}/></a>;
+      return <a key={key} className="bookmark-block" href={mirrorNotionHref(block.url, pagesById, currentPageId) ?? originalNotionUrl(block.url)} target="_blank" rel="noreferrer"><span>🔗</span><span>{block.caption || block.url}</span><ExternalLink size={14}/></a>;
     case "table_row": return <div key={key} id={anchorId} className="table-row">{block.cells?.map((cell,i)=><span key={i}><RichText runs={cell} pagesById={pagesById} currentPageId={currentPageId}/></span>)}</div>;
     case "equation": return <p key={key} id={anchorId} className="equation">{block.text}</p>;
     case "child_database": return <div key={key} id={anchorId} className="page-link-block">▦ {block.text || "База данных"}</div>;
