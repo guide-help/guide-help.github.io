@@ -212,6 +212,11 @@ export default function App() {
   const pagesById = useMemo(() => new Map(allPages.map(p => [p.id,p])), [allPages]);
   const activePage = pagesById.get(activeId);
   useEffect(() => {
+    document.title = activePage
+      ? (activePage.id === site.pages[0]?.id ? activePage.title : `${activePage.title} — ${site.title}`)
+      : site.title || "Гайд по ускорению";
+  }, [activePage, site.title, site.pages]);
+  useEffect(() => {
     if (loading || !activePage || !window.location.hash) return;
     const targetId = decodeURIComponent(window.location.hash.slice(1)).replace(/-/g, "");
     if (!targetId) return;
