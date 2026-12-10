@@ -8,13 +8,13 @@ const EXPLICIT_TITLE_SLUGS = {
   "warp": "WARP",
   "protonvpn": "ProtonVPN",
   "bpb-worker-panel": "bpb",
-  "amnezia-premium-платно": "amnezia-premium",
+  "amnezia-premium-(платно)": "amnezia-premium",
   "конечные-точки-warp": "WARP-endpooints",
   "список-подписок": "subscriptions-list",
   "как-получить-zero-trust-устарело": "zero-trust",
   "сканер-конечных-точек": "WarpScout",
   "zapret-от-flowseal": "Zapret",
-  "список-клиентов-с-awg-1-5-2-0": "AWG-clients",
+  "список-клиентов-с-awg-1.5-2.0": "AWG-clients",
   "подписки": "subscriptions",
   "генерация-warp-через-консоль": "console-generator",
   "настройки-генератора": "generator-settings",
@@ -22,7 +22,7 @@ const EXPLICIT_TITLE_SLUGS = {
 };
 function pageSlug(title, isRoot = false) {
   if (isRoot) return "";
-  const key = String(title || "").trim().toLowerCase().replace(/\s+/g, "-").replace(/[^\p{L}\p{N}-]+/gu, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  const key = String(title || "").trim().toLowerCase().replace(/\s+/g, "-");
   if (EXPLICIT_TITLE_SLUGS[key]) return EXPLICIT_TITLE_SLUGS[key];
   const transliteration = { а:"a",б:"b",в:"v",г:"g",д:"d",е:"e",ё:"e",ж:"zh",з:"z",и:"i",й:"y",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"kh",ц:"ts",ч:"ch",ш:"sh",щ:"shch",ъ:"",ы:"y",ь:"",э:"e",ю:"yu",я:"ya" };
   return key.split("").map(char => transliteration[char] ?? char).join("").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
