@@ -4,7 +4,30 @@ const ROOT_ID = (process.env.NOTION_ROOT_PAGE_ID || "1f72684dab0d8092a582ed63286
 const TOKEN = process.env.NOTION_TOKEN;
 if (!TOKEN) throw new Error("Missing NOTION_TOKEN");
 if (!ROOT_ID) throw new Error("Missing NOTION_ROOT_PAGE_ID");
-const headers = { Authorization: `Bearer ${TOKEN}`, "Notion-Version": VERSION, "Content-Type": "application/json" };
+const EXPLICIT_TITLE_SLUGS = {
+  "warp": "WARP",
+  "protonvpn": "ProtonVPN",
+  "bpb-worker-panel": "bpb",
+  "amnezia-premium-платно": "amnezia-premium",
+  "конечные-точки-warp": "WARP-endpooints",
+  "список-подписок": "subscriptions-list",
+  "как-получить-zero-trust-устарело": "zero-trust",
+  "сканер-конечных-точек": "WarpScout",
+  "zapret-от-flowseal": "Zapret",
+  "список-клиентов-с-awg-1-5-2-0": "AWG-clients",
+  "подписки": "subscriptions",
+  "генерация-warp-через-консоль": "console-generator",
+  "настройки-генератора": "generator-settings",
+  "warp-in-warp-устарело": "warp-in-warp"
+};
+function pageSlug(title, isRoot = false) {
+  if (isRoot) return "";
+  const key = String(title || "").trim().toLowerCase().replace(/\s+/g, "-");
+  if (EXPLICIT_TITLE_SLUGS[key]) return EXPLICIT_TITLE_SLUGS[key];
+  const transliteration = { а:"a",б:"b",в:"v",г:"g",д:"d",е:"e",ё:"e",ж:"zh",з:"z",и:"i",й:"y",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"kh",ц:"ts",ч:"ch",ш:"sh",щ:"shch",ъ:"",ы:"y",ь:"",э:"e",ю:"yu",я:"ya" };
+  return key.split("").map(char => transliteration[char] ?? char).join("").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+}
+\nconst headers = { Authorization: `Bearer ${TOKEN}`, "Notion-Version": VERSION, "Content-Type": "application/json" };
 
 function originalNotionUrl(value) {
   if (typeof value !== "string" || !value) return value;
@@ -141,7 +164,7 @@ async function buildPage(pageId,suppliedTitle) {
     icon = "🕵️";
     iconUrl = "/detective.svg";
   }
-  return { id:page.id, title, icon, iconUrl, blocks:normalized, children, groups };
+  return { id:page.id, title, slug:pageSlug(title, pageId.replace(/-/g, "").toLowerCase() === ROOT_ID.toLowerCase()), icon, iconUrl, blocks:normalized, children, groups };
 }
 const root = await buildPage(ROOT_ID); const site = { title:root.title, pages:[root] };
 const fs = await import("node:fs/promises"); await fs.mkdir("public/content",{recursive:true});
