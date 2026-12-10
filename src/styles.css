@@ -388,8 +388,11 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
     linear-gradient(110deg, #e879bd, #a78bfa, #67c7e8, #e879bd) border-box;
   background-size: 100% 100%, 300% 100%;
 }
-.tree-row.premium-row .tree-page span:last-child {
-  color: #f0a0d0;
+.tree-row.premium-row .tree-page .premium-word {
+  background: linear-gradient(90deg, #f3a0cf 0%, #e9a1e9 48%, #c4a8ff 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
   font-weight: 600;
 }
 .tree-row.premium-row .tree-chevron,
