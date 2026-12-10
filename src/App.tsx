@@ -14,7 +14,7 @@ type Block = {
   page_id?: string; title?: string; cells?: RichRun[][]; width?: number;
 };
 type PageGroup = { id: string; title: string; pages: Page[]; groups?: PageGroup[] };
-type Page = { id: string; title: string; icon?: string; iconUrl?: string; blocks: Block[]; children?: Page[]; groups?: PageGroup[] };
+type Page = { id: string; title: string; slug?: string; icon?: string; iconUrl?: string; blocks: Block[]; children?: Page[]; groups?: PageGroup[] };
 type Site = { title: string; pages: Page[] };
 const emptySite: Site = { title: "База знаний", pages: [] };
 
@@ -50,11 +50,8 @@ function mirrorNotionHref(value: string | null | undefined, pagesById: Map<strin
     const page = rawPageId ? [...pagesById.values()].find(item => item.id.replace(/-/g, "").toLowerCase() === rawPageId.toLowerCase()) : currentPageId ? pagesById.get(currentPageId) : undefined;
     const rawBlockId = decodeURIComponent(url.hash.slice(1)).replace(/-/g, "");
     if (!page) return value;
-    const local = new URL(window.location.href);
-    local.search = "";
-    local.searchParams.set("page", page.id);
-    local.hash = rawBlockId ? rawBlockId : "";
-    return local.pathname + local.search + local.hash;
+    const route = page.slug ? `/${encodeURIComponent(page.slug)}/` : "/";
+    return route + url.hash;
   } catch {
     return value;
   }
@@ -103,11 +100,9 @@ function RichText({ runs, fallback = "", pagesById, currentPageId }: { runs?: Ri
   })}</>;
 }
 
-function pageShareUrl(id: string) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("page", id);
-  url.hash = "";
-  return url.toString();
+function pageShareUrl(page: Page) {
+  const route = page.slug ? `/${encodeURIComponent(page.slug)}/` : "/";
+  return new URL(route, window.location.origin).toString();
 }
 function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; activeId: string; onSelect: (id: string) => void; depth?: number }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -118,7 +113,7 @@ function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; act
       <div className={`tree-row ${activeId === page.id ? "active" : ""}`} style={{paddingLeft: 5 + depth * 14}}>
         {hasChildren ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[page.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
         <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.title}</span></button>
-        <button className="tree-share" type="button" title="Скопировать ссылку на страницу" aria-label={`Скопировать ссылку на страницу «${page.title}»`} onClick={() => { const url = pageShareUrl(page.id); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).catch(() => window.prompt("Скопируйте ссылку на страницу:", url)); else window.prompt("Скопируйте ссылку на страницу:", url); }}><LinkIcon size={13}/></button>
+        <button className="tree-share" type="button" title="Скопировать ссылку на страницу" aria-label={`Скопировать ссылку на страницу «${page.title}»`} onClick={() => { const url = pageShareUrl(page); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).catch(() => window.prompt("Скопируйте ссылку на страницу:", url)); else window.prompt("Скопируйте ссылку на страницу:", url); }}><LinkIcon size={13}/></button>
       </div>
       {hasChildren && isExpanded && <div className="tree-children">
         {page.children?.length ? <PageTree pages={page.children} activeId={activeId} onSelect={onSelect} depth={depth + 1}/> : null}
@@ -197,13 +192,16 @@ export default function App() {
       setSite(data);
       const pages = flatten(data.pages);
       const requestedId = new URLSearchParams(window.location.search).get("page");
-      const requestedPage = requestedId && pages.find(page => page.id === requestedId);
+      const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\\/+|\\/+$/g, ""));
+      const requestedPage = pages.find(page => page.slug === pathSlug) || (requestedId && pages.find(page => page.id === requestedId));
       const first = requestedPage ?? pages[0];
       if (first) setActiveId(first.id);
     }).catch(() => setSite(emptySite)).finally(() => setLoading(false));
     const syncFromUrl = () => {
       const requestedId = new URLSearchParams(window.location.search).get("page");
-      if (requestedId) setActiveId(requestedId);
+      const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\\/+|\\/+$/g, ""));
+      const matched = flatten(site.pages).find(page => page.slug === pathSlug) || (requestedId ? flatten(site.pages).find(page => page.id === requestedId) : undefined);
+      if (matched) setActiveId(matched.id);
     };
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
