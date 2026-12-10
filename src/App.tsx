@@ -48,7 +48,6 @@ function mirrorNotionHref(value: string | null | undefined, pagesById: Map<strin
     const pathMatch = url.pathname.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}|[a-f0-9]{32}/i);
     const rawPageId = pathMatch?.[0];
     const page = rawPageId ? [...pagesById.values()].find(item => item.id.replace(/-/g, "").toLowerCase() === rawPageId.toLowerCase()) : currentPageId ? pagesById.get(currentPageId) : undefined;
-    const rawBlockId = decodeURIComponent(url.hash.slice(1)).replace(/-/g, "");
     if (!page) return value;
     const route = page.slug ? `/${encodeURIComponent(page.slug)}/` : "/";
     return route + url.hash;
@@ -197,17 +196,19 @@ export default function App() {
       const first = requestedPage ?? pages[0];
       if (first) setActiveId(first.id);
     }).catch(() => setSite(emptySite)).finally(() => setLoading(false));
+  }, []);
+  const allPages = useMemo(() => flatten(site.pages), [site.pages]);
+  const pagesById = useMemo(() => new Map(allPages.map(p => [p.id,p])), [allPages]);
+  useEffect(() => {
     const syncFromUrl = () => {
       const requestedId = new URLSearchParams(window.location.search).get("page");
       const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\\/+|\\/+$/g, ""));
-      const matched = flatten(site.pages).find(page => page.slug === pathSlug) || (requestedId ? flatten(site.pages).find(page => page.id === requestedId) : undefined);
+      const matched = allPages.find(page => page.slug === pathSlug) || (requestedId ? allPages.find(page => page.id === requestedId) : undefined);
       if (matched) setActiveId(matched.id);
     };
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
-  }, []);
-  const allPages = useMemo(() => flatten(site.pages), [site.pages]);
-  const pagesById = useMemo(() => new Map(allPages.map(p => [p.id,p])), [allPages]);
+  }, [allPages]);
   const activePage = pagesById.get(activeId);
   useEffect(() => {
     document.title = activePage?.title || site.title || "Гайд по ускорению";
