@@ -430,3 +430,22 @@ body, .app-shell { background:#191919; color:#e6e5e3; }
 @media (prefers-reduced-motion: reduce) {
   .tree-row.premium-row { animation: none; }
 }
+
+/* Match the animated Premium outline on the homepage page card */
+.page-link-block.premium-page-link {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#202020, #202020) padding-box,
+    linear-gradient(110deg, #e879bd, #a78bfa, #67c7e8, #e879bd) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: premium-border-flow 5s linear infinite;
+}
+.page-link-block.premium-page-link:hover {
+  background:
+    linear-gradient(#2b2b2b, #2b2b2b) padding-box,
+    linear-gradient(110deg, #e879bd, #a78bfa, #67c7e8, #e879bd) border-box;
+  background-size: 100% 100%, 300% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-link-block.premium-page-link { animation: none; }
+}
