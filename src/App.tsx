@@ -119,7 +119,7 @@ function PageTree({ pages, activeId, onSelect, depth = 0 }: { pages: Page[]; act
     return <div key={page.id}>
       <div className={`tree-row ${activeId === page.id ? "active" : ""} ${page.slug === "amnezia-premium" ? "premium-row" : ""}`} style={{paddingLeft: 5 + depth * 14}}>
         {hasChildren ? <button className="tree-chevron" aria-label={isExpanded ? "Свернуть" : "Развернуть"} onClick={() => setExpanded(old => ({...old,[page.id]:!isExpanded}))}><ChevronRight size={14} style={{transform:isExpanded ? "rotate(90deg)" : undefined}}/></button> : <span className="chevron-spacer"/>}
-        <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.title}</span></button>
+        <button className="tree-page" onClick={() => onSelect(page.id)}><PageIcon page={page}/><span>{page.slug === "amnezia-premium" && page.title.toLowerCase().endsWith("premium") ? <>{page.title.slice(0, -7)}<span className="premium-word">{page.title.slice(-7)}</span></> : page.title}</span></button>
         <button className="tree-share" type="button" title="Скопировать ссылку на страницу" aria-label={`Скопировать ссылку на страницу «${page.title}»`} onClick={() => { const url = pageShareUrl(page); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).catch(() => window.prompt("Скопируйте ссылку на страницу:", url)); else window.prompt("Скопируйте ссылку на страницу:", url); }}><LinkIcon size={13}/></button>
       </div>
       {hasChildren && isExpanded && <div className="tree-children">
