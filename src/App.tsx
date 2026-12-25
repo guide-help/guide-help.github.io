@@ -112,7 +112,7 @@ function RichText({ runs, fallback = "", pagesById, currentPageId }: { runs?: Ri
       else style.color = colors[a.color] ?? "inherit";
     }
     const content = run.plain_text ?? run.text?.content ?? "";
-    const textWithBreaks = content.split("\\n").flatMap((part, index) =>
+    const textWithBreaks = content.split(/\r\n|\n|\r/).flatMap((part, index) =>
       index === 0 ? [part] : [<br key={`br-${i}-${index}`} />, part]
     );
     const node = run.emojiUrl
