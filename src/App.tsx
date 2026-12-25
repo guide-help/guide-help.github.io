@@ -208,6 +208,8 @@ export default function App() {
   const [site, setSite] = useState<Site>(emptySite); const [activeId, setActiveId] = useState("");
   const [loading, setLoading] = useState(true); const [sidebarOpen, setSidebarOpen] = useState(true);
   useEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
     fetch(`${import.meta.env.BASE_URL}content/site.json`).then(r => r.ok ? r.json() as Promise<Site> : emptySite).then(data => {
       setSite(data);
       const pages = flatten(data.pages);
@@ -216,7 +218,9 @@ export default function App() {
       const requestedPage = pages.find(page => page.slug === pathSlug) || (requestedId && pages.find(page => page.id === requestedId));
       const first = requestedPage ?? pages[0];
       if (first) setActiveId(first.id);
+      if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     }).catch(() => setSite(emptySite)).finally(() => setLoading(false));
+    return () => { window.history.scrollRestoration = previousRestoration; };
   }, []);
   const allPages = useMemo(() => flatten(site.pages), [site.pages]);
   const pagesById = useMemo(() => new Map(allPages.map(p => [p.id,p])), [allPages]);
@@ -225,7 +229,10 @@ export default function App() {
       const requestedId = new URLSearchParams(window.location.search).get("page");
       const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, ""));
       const matched = allPages.find(page => page.slug === pathSlug) || (requestedId ? allPages.find(page => page.id === requestedId) : undefined);
-      if (matched) setActiveId(matched.id);
+      if (matched) {
+        setActiveId(matched.id);
+        if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      }
     };
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
@@ -285,6 +292,7 @@ export default function App() {
     const selected = pagesById.get(id);
     const route = selected?.slug ? `/${encodeURIComponent(selected.slug)}/` : "/";
     window.history.pushState({ pageId: id }, "", route);
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   };
   const activePath = activePage ? findPagePath(site.pages, activePage.id) : [];
 
