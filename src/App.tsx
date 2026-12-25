@@ -112,9 +112,14 @@ function RichText({ runs, fallback = "", pagesById, currentPageId }: { runs?: Ri
       else style.color = colors[a.color] ?? "inherit";
     }
     const content = run.plain_text ?? run.text?.content ?? "";
+    const textWithBreaks = content.split("\\n").flatMap((part, index) =>
+      index === 0 ? [part] : [<br key={`br-${i}-${index}`} />, part]
+    );
     const node = run.emojiUrl
       ? <img key={i} className="inline-custom-emoji" src={run.emojiUrl} alt={content || "emoji"} title={content} />
-      : <span key={i} style={style}>{content}</span>;
+      : a.code
+        ? <code key={i} className="notion-inline-code" style={style}>{textWithBreaks}</code>
+        : <span key={i} style={style}>{textWithBreaks}</span>;
     const href = mirrorNotionHref(run.href ?? run.text?.link?.url, pagesById, currentPageId);
     return href ? <a key={i} href={href}>{node}</a> : node;
   })}</>;
