@@ -257,10 +257,28 @@ export default function App() {
   }, [activePage, site.title]);
   useEffect(() => {
     if (loading || !activePage || !window.location.hash) return;
+    let cancelled = false;
     const targetId = decodeURIComponent(window.location.hash.slice(1)).replace(/-/g, "");
     if (!targetId) return;
-    const target = document.getElementById(targetId);
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    const scrollToTarget = () => {
+      if (cancelled) return;
+      const target = document.getElementById(targetId);
+      if (target) target.scrollIntoView({ behavior: "auto", block: "start" });
+    };
+    const positionAfterImagesLoad = async () => {
+      const images = Array.from(document.querySelectorAll<HTMLImageElement>(".document-content img"));
+      await Promise.all(images.map(image => {
+        if (image.complete) return image.decode?.().catch(() => undefined);
+        return new Promise<void>(resolve => {
+          image.addEventListener("load", () => resolve(), { once: true });
+          image.addEventListener("error", () => resolve(), { once: true });
+        });
+      }));
+      if (cancelled) return;
+      requestAnimationFrame(() => requestAnimationFrame(scrollToTarget));
+    };
+    void positionAfterImagesLoad();
+    return () => { cancelled = true; };
   }, [loading, activeId, activePage]);
   const selectPage = (id: string) => {
     setActiveId(id);
